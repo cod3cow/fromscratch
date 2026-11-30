@@ -1,3 +1,6 @@
+@use 'sass:color';
+@use 'variables' as *;
+
 .cm-s-fromscratch {
   &.CodeMirror {
     background: $bgColor;
@@ -5,8 +8,8 @@
   }
 
   div.CodeMirror-selected {
-    background: lighten($bgColor, 5%);
-    color: lighten($textColor, 15%);
+    background: color.adjust($bgColor, $lightness: 5%);
+    color: color.adjust($textColor, $lightness: 15%);
   }
 
   .CodeMirror-line {
@@ -15,11 +18,17 @@
   }
 
   .CodeMirror-cursor {
-    border-left: 1px solid darken($textColor, 5%);
+    border-left: 1px solid color.adjust($textColor, $lightness: -5%);
   }
 
   .CodeMirror-activeline-background {
-    background: linear-gradient(90deg, $bgColor 0%, lighten($bgColor, 1%) 4%, lighten($bgColor, 1%) 60%, $bgColor 100%);
+    background: linear-gradient(
+      90deg,
+      $bgColor 0%,
+      color.adjust($bgColor, $lightness: 1%) 4%,
+      color.adjust($bgColor, $lightness: 1%) 60%,
+      $bgColor 100%
+    );
   }
 
   .CodeMirror-gutters {
@@ -38,14 +47,14 @@
 
   .CodeMirror-guttermarker-subtle,
   .CodeMirror-foldmarker {
-    color: lighten($bgColor, 10%);
+    color: color.adjust($bgColor, $lightness: 10%);
     cursor: pointer;
   }
 
   .CodeMirror-foldmarker {
-    color: lighten($bgColor, 20%);
+    color: color.adjust($bgColor, $lightness: 20%);
     text-shadow: 0 0 rgba(0, 0, 0, 0);
-    background: lighten($bgColor, 3%);
+    background: color.adjust($bgColor, $lightness: 3%);
     border-radius: 0.25em;
     line-height: 0.125em;
     height: 0.625em;
@@ -70,32 +79,36 @@
   }
 
   .CodeMirror-overlayscroll-vertical div {
-    background: lighten($bgColor, 4%);
+    background: color.adjust($bgColor, $lightness: 4%);
     border-radius: 0;
-    transition: 0.3s ease background, 0.3s ease width;
+    transition:
+      0.3s ease background,
+      0.3s ease width;
 
     &:hover {
       width: 8px;
-      background: lighten($bgColor, 8%);
+      background: color.adjust($bgColor, $lightness: 8%);
     }
   }
 }
 
-[data-platform=darwin] .cm-s-fromscratch {
+[data-platform='darwin'] .cm-s-fromscratch {
   &.CodeMirror {
-    background:transparent;
+    background: transparent;
   }
 
   div.CodeMirror-selected {
-    background: transparentize(lighten($bgColor, 5%),0.5);
+    background: color.adjust(color.adjust($bgColor, $lightness: 5%), $alpha: -0.5);
   }
 
   .CodeMirror-activeline-background {
     background: linear-gradient(
-                90deg, transparentize($textColor, 1) 0%,
-                transparentize(lighten($bgColor, 1%), 0.5) 4%,
-                transparentize(lighten($bgColor, 1%),0.5) 60%,
-                transparentize($bgColor,1) 100%);
+      90deg,
+      color.adjust($textColor, $alpha: -1) 0%,
+      color.adjust(color.adjust($bgColor, $lightness: 1%), $alpha: -0.5) 4%,
+      color.adjust(color.adjust($bgColor, $lightness: 1%), $alpha: -0.5) 60%,
+      color.adjust($bgColor, $alpha: -1) 100%
+    );
   }
 }
 
@@ -109,20 +122,20 @@
 }
 
 .CodeMirror-search-match {
-  background: lighten($bgColor, 20%);
+  background: color.adjust($bgColor, $lightness: 20%);
   -moz-box-sizing: border-box;
   box-sizing: border-box;
   opacity: 0.5;
 }
 
 .cm-searching {
-  background: lighten($bgColor, 4%);
-  outline: 2px solid lighten($bgColor, 4%);
-  color: lighten($textColor, 20%);
+  background: color.adjust($bgColor, $lightness: 4%);
+  outline: 2px solid color.adjust($bgColor, $lightness: 4%);
+  color: color.adjust($textColor, $lightness: 20%);
 }
 
-[data-platform=darwin] .cm-searching {
-  background: transparentize(lighten($bgColor, 4%), 0.5);
+[data-platform='darwin'] .cm-searching {
+  background: color.adjust(color.adjust($bgColor, $lightness: 4%), $alpha: -0.5);
 }
 .CodeMirror-dialog {
   z-index: 6;
@@ -138,9 +151,9 @@
   top: -1rem;
 }
 
-[data-platform=darwin] .CodeMirror-dialog {
+[data-platform='darwin'] .CodeMirror-dialog {
   padding-top: 2rem;
-  background:transparent;
+  background: transparent;
 }
 
 .CodeMirror-dialog-top {
@@ -166,14 +179,14 @@
   display: inline-block;
   padding: 0 5px;
   margin: 0 5px;
-  color: darken($textColor, 5%);
+  color: color.adjust($textColor, $lightness: -5%);
   cursor: default;
 }
 
 .CodeMirror-dialog button:hover,
 .CodeMirror-dialog button:focus,
 .CodeMirror-dialog button:active {
-  color: lighten($textColor, 15%);
+  color: color.adjust($textColor, $lightness: 15%);
   outline: 0;
 }
 
