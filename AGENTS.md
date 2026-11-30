@@ -87,7 +87,10 @@ vibrancy behind it.
 1. Bump the version: `npm version patch --no-git-tag-version` (or minor/major), commit.
 2. Tag and push: `git tag vX.Y.Z && git push fork master --follow-tags`.
 3. `release.yml` verifies tag == package.json version, runs lint + smoke tests, builds both
-   platforms and creates a **draft** release with all files.
+   platforms and creates a **draft** release with all files. If the macOS job fails or never gets a
+   runner (GitHub's Apple Silicon runners had capacity problems on 2026-11-30: jobs were cancelled
+   after 15 min with "not acquired by Runner"), the draft is still created with the Linux files and a
+   warning; add the macOS files with `npm run release-macos` on a Mac.
 4. macOS signing in CI (release.yml only – ci.yml always builds ad-hoc) needs the secrets `MAC_CERTIFICATE_P12_BASE64`, `MAC_CERTIFICATE_PASSWORD`,
    `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. As of 2026-11-30 only `APPLE_TEAM_ID` is
    set, so the CI macOS build is **ad-hoc signed** and the draft says so. Then, on a Mac:
