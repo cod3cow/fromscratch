@@ -87,7 +87,10 @@ vibrancy behind it.
 1. Bump the version: `npm version patch --no-git-tag-version` (or minor/major), commit.
 2. Tag and push: `git tag vX.Y.Z && git push fork master --follow-tags`.
 3. `release.yml` verifies tag == package.json version, runs lint + smoke tests, builds both
-   platforms and creates a **draft** release with all files.
+   platforms and creates a **draft** release with all files. If the macOS job fails or never gets a
+   runner (GitHub's Apple Silicon runners had capacity problems on 2026-11-30: jobs were cancelled
+   after 15 min with "not acquired by Runner"), the draft is still created with the Linux files and a
+   warning; add the macOS files with `npm run release-macos` on a Mac.
 4. macOS signing in CI (release.yml only – ci.yml always builds ad-hoc) needs the secrets `MAC_CERTIFICATE_P12_BASE64`, `MAC_CERTIFICATE_PASSWORD`,
    `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. As of 2026-11-30 only `APPLE_TEAM_ID` is
    set, so the CI macOS build is **ad-hoc signed** and the draft says so. Then, on a Mac:
@@ -152,10 +155,15 @@ Done and verified:
 - Existing upstream data loads correctly (content, light theme, font size, folds)
 - Signed + notarized macOS build installed locally in `/Applications`
 - AppImage + deb build; installed .deb launches
+- **v1.5.0 released** (2026-11-30): Linux packages from the release workflow, macOS DMG/ZIP built and
+  notarized locally (GitHub had no macOS runner); all five signing secrets are set in the repository
 
 Open:
 - Test on a real Linux desktop, including Wayland and the AppArmor sandbox note above
 - CI signing secrets (optional; see Releasing)
 - `.deb` maintainer field (`electron-builder.config.cjs` → `linux.maintainer`) still names the upstream
   author
-- First tagged release (`v1.5.0` or `v1.5.1`)
+- macOS 27 marks `hdiutil attach/detach` as deprecated (in favour of `diskutil image`); electron-builder's
+  DMG step uses hdiutil, so DMG builds may break on a future macOS until electron-builder adapts
+- A release where the macOS build is signed and notarized by CI (secrets are set, but GitHub had no
+  Apple Silicon runner for v1.5.0)
