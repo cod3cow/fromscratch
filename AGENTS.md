@@ -88,13 +88,19 @@ vibrancy behind it.
 2. Tag and push: `git tag vX.Y.Z && git push fork master --follow-tags`.
 3. `release.yml` verifies tag == package.json version, runs lint + smoke tests, builds both
    platforms and creates a **draft** release with all files.
-4. macOS signing in CI needs the secrets `MAC_CERTIFICATE_P12_BASE64`, `MAC_CERTIFICATE_PASSWORD`,
+4. macOS signing in CI (release.yml only – ci.yml always builds ad-hoc) needs the secrets `MAC_CERTIFICATE_P12_BASE64`, `MAC_CERTIFICATE_PASSWORD`,
    `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. As of 2026-11-30 only `APPLE_TEAM_ID` is
    set, so the CI macOS build is **ad-hoc signed** and the draft says so. Then, on a Mac:
    `CSC_NAME="<Name> (<TEAMID>)" npm run release-macos` replaces the macOS files with a notarized build.
 5. Review the draft on GitHub and publish it.
 
 From Linux you can do steps 1–3 and 5; step 4 (notarized macOS build) needs a Mac or the CI secrets.
+With all five secrets set, the release workflow signs and notarizes on the GitHub macOS runner, so a
+release can be done entirely from Linux. The secrets can be set from any machine with
+`gh secret set <NAME> --repo cod3cow/fromscratch`; only exporting the certificate (.p12, including its
+private key) has to happen where the key lives – it was created in the login keychain of the Mac used in
+2026-11. If that key is lost, create a new Developer ID certificate (a CSR can also be made with
+`openssl` on Linux) and update `MAC_CERTIFICATE_P12_BASE64`/`MAC_CERTIFICATE_PASSWORD`.
 
 ## macOS signing & notarization – what we learned
 
