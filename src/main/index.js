@@ -10,7 +10,9 @@ import { version as APPVERSION } from '../../package.json';
 const isDev = process.env.NODE_ENV === 'development';
 const isMac = process.platform === 'darwin';
 const isSmokeTest = process.env.FROMSCRATCH_SMOKE_TEST === '1';
-const WEBSITE = 'https://fromscratch.rocks';
+const REPO = 'cod3cow/fromscratch';
+const REPO_URL = `https://github.com/${REPO}`;
+const RELEASES_URL = `${REPO_URL}/releases/latest`;
 
 let mainWindow = null;
 let latestVersion = null;
@@ -34,11 +36,6 @@ Optional arguments:
   process.exit(0);
 }
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-  process.exit(0);
-}
-
 // --- Data storage ----------------------------------------------------------------------------------
 
 const getDataLocation = () => {
@@ -47,11 +44,22 @@ const getDataLocation = () => {
     app.setPath('userData', location);
     return location;
   }
+  if (isDev) {
+    // Keep Chromium profile and single-instance lock apart from an installed FromScratch.
+    app.setPath('userData', path.join(app.getPath('appData'), `${app.name}-dev`));
+  }
   return path.join(os.homedir(), '.fromscratch', isDev ? 'dev' : '');
 };
 
 const storageLocation = getDataLocation();
 fs.mkdirSync(storageLocation, { recursive: true });
+
+// The lock is scoped to the userData directory, so it must be taken after getDataLocation(): one
+// instance per data location, and portable/dev instances can run next to an installed FromScratch.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+  process.exit(0);
+}
 
 const storage = new JSONStorage(storageLocation);
 const contentFile = path.join(storageLocation, 'content.txt');
@@ -111,8 +119,8 @@ ipcMain.on('storage:set', (event, key, value) => {
   if (key === 'lightTheme') applyTheme(Boolean(value));
 });
 
-ipcMain.on('shell:open-website', event => {
-  if (isFromMainWindow(event)) shell.openExternal(WEBSITE);
+ipcMain.on('shell:open-releases', event => {
+  if (isFromMainWindow(event)) shell.openExternal(RELEASES_URL);
 });
 
 ipcMain.on('app:ready', async event => {
@@ -281,12 +289,16 @@ const watchRendererForReload = () => {
 
 // --- Updates ---------------------------------------------------------------------------------------
 
+// Compares against the latest published (non-draft, non-prerelease) GitHub release, tagged e.g. "v1.5.1".
 const checkForUpdates = async () => {
   try {
-    const res = await net.fetch(`${WEBSITE}/latest.json?current=${APPVERSION}`);
-    if (!res.ok) return;
-    const { version } = await res.json();
-    if (typeof version === 'string' && compareVersions(version, APPVERSION) === 1) {
+    const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (!res.ok) return; // 404 until the first release is published
+    const { tag_name: tag } = await res.json();
+    const version = typeof tag === 'string' ? (tag.match(/^v?(\d+\.\d+\.\d+)$/) || [])[1] : null;
+    if (version && compareVersions(version, APPVERSION) === 1) {
       latestVersion = version;
       dispatch('show-update-msg', latestVersion);
     }
@@ -299,12 +311,9 @@ const checkForUpdates = async () => {
 
 const buildMenu = () => {
   const linkItems = [
-    { label: isMac ? `About ${app.name}` : 'Website', click: () => shell.openExternal(WEBSITE) },
-    { label: 'Support', click: () => shell.openExternal('https://github.com/Kilian/fromscratch/issues') },
-    {
-      label: `Check for updates (current: ${APPVERSION})`,
-      click: () => shell.openExternal('https://github.com/Kilian/fromscratch/releases'),
-    },
+    { label: isMac ? `About ${app.name}` : 'Website', click: () => shell.openExternal(REPO_URL) },
+    { label: 'Support', click: () => shell.openExternal(`${REPO_URL}/issues`) },
+    { label: `Check for updates (current: ${APPVERSION})`, click: () => shell.openExternal(RELEASES_URL) },
   ];
 
   const appMenu = {

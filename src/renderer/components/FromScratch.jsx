@@ -209,7 +209,7 @@ export default function FromScratch({ initialState }) {
   }, []);
 
   const openDownloadPage = () => {
-    api.openWebsite();
+    api.openReleases();
     setLatestVersion(null);
   };
 

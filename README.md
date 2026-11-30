@@ -7,7 +7,7 @@
 
 ---
 
-<img src="https://fromscratch.rocks/assets/img/icon.png?">
+<img src="resources/icon.png" width="128" alt="FromScratch icon">
 
 FromScratch
 ===========
@@ -50,10 +50,9 @@ FromScratch is a little app that you can use as a quick note taking or todo app.
 * <kbd>cmd/ctrl+s</kbd> - ...this does nothing.
 
 ## Download
-Recent downloads for macOS and Linux available on https://fromscratch.rocks
+Downloads for macOS and Linux: https://github.com/cod3cow/fromscratch/releases
 
-Supported platforms: macOS 12 (Monterey) or newer on Apple Silicon and Intel, and 64-bit Linux
-(X11 and Wayland). Windows is no longer supported.
+Supported platforms: macOS 12 (Monterey) or newer on Apple Silicon, and 64-bit Linux (X11 and Wayland). Windows is no longer supported.
 
 For Arch users, [FromScratch is available on AUR](https://aur.archlinux.org/packages/fromscratch-bin/)
 
@@ -64,7 +63,7 @@ For macOS, you can also install FromScratch via Homebrew: ```$ brew install --ca
 Requires Node.js 22.12 or newer (Node 24 LTS recommended).
 
 ```sh
-git clone https://github.com/kilian/fromscratch.git
+git clone https://github.com/cod3cow/fromscratch.git
 cd fromscratch && npm install
 
 # build and run
@@ -84,7 +83,7 @@ system certificate store: `NODE_OPTIONS=--use-system-ca npm start`.
 ### Packaging
 
 ```sh
-npm run package-macos     # release/*.dmg and *.zip for arm64 and x64
+npm run package-macos     # release/*.dmg and *.zip for Apple Silicon
 npm run package-linux     # release/*.AppImage and *.deb
 ```
 
@@ -105,6 +104,13 @@ CSC_NAME="<Name> (<team-id>)" APPLE_KEYCHAIN_PROFILE=fromscratch npm run package
 
 Do not set `APPLE_KEYCHAIN` unless the profile lives in a specific keychain file; without it, `notarytool`
 looks in the default location used by `store-credentials`.
+
+### Releasing
+
+Push a tag that matches the version in `package.json` (e.g. `v1.5.1`). The Release workflow builds
+all packages and creates a draft release on GitHub; `npm run release-macos` (on a Mac) replaces the
+macOS files with a notarized build. Publish the draft to make the in-app update check pick it up.
+See `AGENTS.md` for details.
 
 ### Command Line Arguments
 **Portable Mode**

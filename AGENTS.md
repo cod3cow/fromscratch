@@ -1,0 +1,155 @@
+# FromScratch – notes for developers and coding agents
+
+This file is the hand-over document for this fork. It records the current state, the decisions behind
+it and the non-obvious pitfalls, so work can continue on any machine (macOS or Linux) without prior
+context. Keep it up to date when something here changes.
+
+## What this is
+
+FromScratch is a tiny autosaving scratchpad (Electron + React + CodeMirror 5). This repository is a fork
+of [kilian/fromscratch](https://github.com/kilian/fromscratch) (last upstream release 1.4.3, 2019),
+modernized in 2026 to run on current and future macOS versions and on Linux.
+
+- Fork: `cod3cow/fromscratch` (git remote `fork`; `origin` points to upstream and is only for pulling)
+- Bundle identifier: `eco.schmidt.FromScratch`
+- Supported: macOS 12+ on **Apple Silicon only**, 64-bit Linux (x86_64). **Windows is not supported**
+  and should not be re-added.
+
+## Layout
+
+```
+src/main/index.js        Electron main process: window, menu, shortcuts, storage, IPC, update check
+src/preload/index.js     contextBridge API exposed to the renderer as window.fromscratch
+src/renderer/            React UI (index.jsx, components/), Sass styles, Fira Code fonts, index.html
+scripts/build.mjs        esbuild bundler (main, preload, renderer + Sass plugin) -> dist/
+scripts/smoke-test.mjs   launches the built app with a throwaway data dir, waits for the editor
+scripts/release-macos.sh local signed + notarized macOS build, uploaded to the GitHub release
+electron-builder.config.cjs  packaging (dmg/zip arm64, AppImage/deb), signing logic
+build/entitlements.mac.plist hardened-runtime entitlements (allow-jit)
+.github/workflows/ci.yml      lint + smoke test + packaging on macOS and Ubuntu for PRs/master
+.github/workflows/release.yml tag v*.*.* -> build both platforms -> draft GitHub release
+```
+
+## Commands
+
+```sh
+npm ci                     # install (Node >= 22.12, Node 24 LTS recommended)
+npm start                  # build + run
+npm run dev                # watch build, auto-reload, devtools, data in ~/.fromscratch/dev
+npm run lint               # ESLint 9 flat config
+npm run smoke-test         # build + launch real app headless-ish; headless Linux: xvfb-run -a npm run smoke-test
+npm run package-linux      # release/*.AppImage, *.deb   (works on Linux and macOS)
+npm run package-macos      # release/*.dmg, *.zip        (macOS only)
+npm run release-macos      # macOS only: notarized build -> upload to existing GitHub release
+```
+
+`FROMSCRATCH_SMOKE_SCREENSHOT=/path/out.png` makes the smoke test save a screenshot (best effort; it
+fails silently on GPU-less machines). On macOS the screenshot shows only the web layer, not the
+vibrancy behind it.
+
+## Architecture decisions (and why)
+
+- **esbuild + Dart Sass instead of webpack/Babel 6/node-sass.** The 2019 toolchain no longer builds with
+  current Node. Everything (including React, CodeMirror, node-localstorage) is bundled, so all npm
+  packages are devDependencies and the packaged app.asar is < 1 MB.
+- **Security model:** `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`. The renderer
+  only talks to main via the small API in `src/preload/index.js`; main validates the sender and the
+  allowed storage keys. CSP in `src/renderer/index.html`. Do not reintroduce `remote` or node access in
+  the renderer.
+- **Shortcuts** are handled in main via `webContents.on('before-input-event')` (`handleShortcut`), not
+  `globalShortcut` (which grabbed keys system-wide in the old version). `preventDefault()` there also
+  suppresses the duplicate menu accelerator. Menu accelerators are display-only for these actions.
+  Editor-level keys (fold, checkbox, search, swap lines) live in CodeMirror `extraKeys` in
+  `FromScratch.jsx`.
+- **macOS window:** `titleBarStyle: 'hidden'`, `vibrancy: 'under-window'`, transparent background.
+  Light/dark is applied via `nativeTheme.themeSource` (drives vibrancy material and traffic lights);
+  the editor's light theme itself is still the original CSS invert filter.
+- **Linux window:** normal frame. `titleBarStyle: 'hidden'` must stay macOS-only – on Linux it creates
+  a frameless, unmovable window.
+- **Data compatibility:** notes in `~/.fromscratch/content.txt`, settings as node-localstorage
+  `JSONStorage` files next to it (`fontSize`, `lightTheme`, `folds`, `windowstate`,
+  `hideUpdateMessage`). This is identical to upstream 1.4.3 – keep it that way. `--portable [dir]`
+  still works.
+- **Single instance per data location:** `requestSingleInstanceLock()` is scoped to the `userData`
+  directory, so it is taken *after* `getDataLocation()`. Portable instances and `npm run dev`
+  (userData `FromScratch-dev`) therefore run next to an installed FromScratch, and the smoke test works
+  while the installed app is open.
+- **CodeMirror 5** is kept (maintenance mode, stable). Migrating to CodeMirror 6 would be a rewrite of
+  folding, search UI and key handling – a separate project.
+- **CSS order matters:** CodeMirror CSS is imported in `index.jsx` before `app.scss`; the editor theme
+  is loaded *last* via `meta.load-css("cm-theme")` at the end of `app.scss`.
+- **Update check** (`checkForUpdates` in main): GitHub API `releases/latest` of `cod3cow/fromscratch`,
+  tag format `vX.Y.Z`. Drafts and prereleases are ignored, so only *published* releases trigger the
+  in-app banner. Clicking it opens the latest release page.
+
+## Releasing
+
+1. Bump the version: `npm version patch --no-git-tag-version` (or minor/major), commit.
+2. Tag and push: `git tag vX.Y.Z && git push fork master --follow-tags`.
+3. `release.yml` verifies tag == package.json version, runs lint + smoke tests, builds both
+   platforms and creates a **draft** release with all files.
+4. macOS signing in CI needs the secrets `MAC_CERTIFICATE_P12_BASE64`, `MAC_CERTIFICATE_PASSWORD`,
+   `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. As of 2026-11-30 only `APPLE_TEAM_ID` is
+   set, so the CI macOS build is **ad-hoc signed** and the draft says so. Then, on a Mac:
+   `CSC_NAME="<Name> (<TEAMID>)" npm run release-macos` replaces the macOS files with a notarized build.
+5. Review the draft on GitHub and publish it.
+
+From Linux you can do steps 1–3 and 5; step 4 (notarized macOS build) needs a Mac or the CI secrets.
+
+## macOS signing & notarization – what we learned
+
+- Developer ID team: `46G968G89X` (individual membership; public value, embedded in every signed app).
+- `electron-builder.config.cjs`: with `CSC_LINK` or `CSC_NAME` set → Developer ID signing + hardened
+  runtime; otherwise ad-hoc signing (`identity: '-'`, hardened runtime off). electron-builder has **no**
+  automatic ad-hoc fallback; an unsigned arm64 app is reported as "damaged" by macOS.
+- Notarization runs automatically when credentials are present. Locally we use a notarytool keychain
+  profile named `fromscratch` → set only `APPLE_KEYCHAIN_PROFILE=fromscratch`. **Do not set
+  `APPLE_KEYCHAIN`**: pointing it at `login.keychain-db` makes notarytool fail with "No Keychain password
+  item found", because `store-credentials` saves to the default location.
+- If notarytool suddenly cannot find the profile, a keychain access prompt probably timed out; run
+  `xcrun notarytool history --keychain-profile fromscratch` in the foreground and click "Always Allow".
+- A freshly created Developer ID certificate may show up but not be a *valid* identity
+  (`security find-identity -v -p codesigning` empty) until Apple's intermediate
+  "Developer ID Certification Authority G2" is in the keychain
+  (https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer).
+- Verify a build: `spctl -a -vvv -t exec release/mac-arm64/FromScratch.app` →
+  `accepted, source=Notarized Developer ID`; `xcrun stapler validate …`.
+- Only the Account Holder can create Developer ID certificates; a new Program License Agreement must be
+  accepted before Apple allows it.
+
+## Environment pitfalls
+
+- **npm ≥ 11 install-script approval:** `package.json` → `allowScripts` allows `esbuild` and denies
+  `electron-winstaller` / `@parcel/watcher` (not needed). Electron itself downloads its binary lazily on
+  first use (`node_modules/electron/install.js`).
+- **TLS-inspecting corporate proxies:** Node does not use the OS certificate store by default, so the
+  Electron/electron-builder downloads fail with `SELF_SIGNED_CERT_IN_CHAIN`. Use
+  `NODE_OPTIONS=--use-system-ca` (or `NODE_EXTRA_CA_CERTS=/path/ca.pem`). Never disable TLS checks.
+- **Linux runtime libraries** (Debian/Ubuntu, if missing): `libgtk-3-0 libnss3 libasound2 libgbm1
+  libxss1 libxtst6` (on Ubuntu 24.04+ `libasound2t64`); `xvfb` for headless smoke tests.
+- **Ubuntu 23.10+ / AppArmor:** running Electron from `node_modules` may abort with "The SUID sandbox
+  helper binary was found, but is not configured correctly". Fix for development:
+  `sudo chown root:root node_modules/electron/dist/chrome-sandbox && sudo chmod 4755 node_modules/electron/dist/chrome-sandbox`.
+  (Installed .deb packages handle this themselves.) Not yet verified on a real desktop.
+- **Linux in Docker** (as used for testing): pass `--no-sandbox` when running as root; D-Bus errors in
+  the log are harmless.
+- **GitHub macOS runners** occasionally never get assigned; the job then shows as *cancelled* with no
+  steps or logs. Just re-run it (`gh run rerun <id> --failed`).
+- `npm audit` reports a moderate `minimatch` issue inside electron-builder – build tooling only, not
+  shipped in the app.
+
+## Status (2026-11-30)
+
+Done and verified:
+- Modernization (Electron 45, React 19, esbuild, Sass modules), lint clean
+- Smoke tests on macOS arm64 and Linux arm64/x86_64 (Docker + Xvfb); CI green on macOS and Ubuntu
+- Existing upstream data loads correctly (content, light theme, font size, folds)
+- Signed + notarized macOS build installed locally in `/Applications`
+- AppImage + deb build; installed .deb launches
+
+Open:
+- Test on a real Linux desktop, including Wayland and the AppArmor sandbox note above
+- CI signing secrets (optional; see Releasing)
+- `.deb` maintainer field (`electron-builder.config.cjs` → `linux.maintainer`) still names the upstream
+  author
+- First tagged release (`v1.5.0` or `v1.5.1`)
