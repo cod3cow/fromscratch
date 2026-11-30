@@ -46,30 +46,53 @@ FromScratch is a little app that you can use as a quick note taking or todo app.
 * <kbd>cmd/ctrl+/</kbd> or <kbd>cmd/ctrl+l</kbd> - Add or toggle a checkbox
 * <kbd>f11</kbd> - Toggle fullscreen
 * <kbd>cmd/ctrl+i</kbd> - Toggle between light and dark theme
-* <kbd>alt</kbd> - show or hide menu (Windows only)
+* <kbd>alt</kbd> - show or hide menu (Linux only)
 * <kbd>cmd/ctrl+s</kbd> - ...this does nothing.
 
 ## Download
-Recent downloads for macOS, Windows and Linux available on https://fromscratch.rocks
+Recent downloads for macOS and Linux available on https://fromscratch.rocks
+
+Supported platforms: macOS 12 (Monterey) or newer on Apple Silicon and Intel, and 64-bit Linux
+(X11 and Wayland). Windows is no longer supported.
 
 For Arch users, [FromScratch is available on AUR](https://aur.archlinux.org/packages/fromscratch-bin/)
 
-For macOS, you can also install FromScratch via Homebrew: ```$ brew cask install fromscratch```
+For macOS, you can also install FromScratch via Homebrew: ```$ brew install --cask fromscratch```
 
-### Installation
+### Development
+
+Requires Node.js 22.12 or newer (Node 24 LTS recommended).
+
 ```sh
-# Download from git
 git clone https://github.com/kilian/fromscratch.git
-
-# Install dependencies
 cd fromscratch && npm install
 
 # build and run
 npm start
 
-# or run dev version
+# development mode: rebuilds on change, reloads the window, separate data directory (~/.fromscratch/dev)
 npm run dev
+
+# lint and smoke test (starts the real app with a throwaway data directory)
+npm run lint
+npm run smoke-test        # on headless Linux: xvfb-run -a npm run smoke-test
 ```
+
+The Electron binary is downloaded on first use. Behind a TLS-inspecting corporate proxy, let Node use the
+system certificate store: `NODE_OPTIONS=--use-system-ca npm start`.
+
+### Packaging
+
+```sh
+npm run package-macos     # release/*.dmg and *.zip for arm64 and x64
+npm run package-linux     # release/*.AppImage and *.deb
+```
+
+Without a signing certificate the macOS build is ad-hoc signed; users have to allow it once under
+*System Settings → Privacy & Security*. To sign and notarize, set `CSC_LINK`/`CSC_KEY_PASSWORD` (or `CSC_NAME` for
+a keychain identity) together with `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. See
+`electron-builder.config.cjs` and `.github/workflows/ci.yml`.
+
 ### Command Line Arguments
 **Portable Mode**
 `--portable`
@@ -99,8 +122,7 @@ Prints help information
 ### FAQ
 *Where is my data saved?*
 
-Your data is saved in a plain text file content.txt. On Mac and Linux, this file is saved in ~/.fromscratch. On Windows
-this file is saved in a directory called ".fromscratch" in your userprofile directory.  
+Your data is saved in a plain text file content.txt in ~/.fromscratch.
 
 *Can my data be saved in an alternate directory?*
 
@@ -111,8 +133,8 @@ Yes! See the **portable mode** section under the **Command Line Arguments** head
 FromScratch is built upon these open source projects:
 	<a href="http://electron.atom.io">Electron</a>,
 	<a href="https://facebook.github.io/react/">React</a>,
-	<a href="https://github.com/tonsky/FiraCode">Fira Code</a>,
-	<a href="http://codemirror.net/">CodeMirror</a> and
+	<a href="https://github.com/tonsky/FiraCode">Fira Code</a> and
+	<a href="http://codemirror.net/">CodeMirror</a>, and was originally based on
 	<a href="https://github.com/chentsulin/electron-react-boilerplate">Electron-react-boilerplate</a>.
 
 Thanks to @bittersweet for helping me set up IPC to work around a particularly nasty bug, @chentsulin for the electron-react-boilerplate, and @ctrauma for the portable bits.
