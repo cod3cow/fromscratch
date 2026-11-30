@@ -11,7 +11,7 @@ const hasSigningIdentity = Boolean(process.env.CSC_LINK || process.env.CSC_NAME)
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   productName: 'FromScratch',
-  appId: 'com.kilianvalkhof.FromScratch',
+  appId: 'eco.schmidt.FromScratch',
   files: ['dist/**/*', 'package.json'],
   directories: {
     buildResources: 'resources',
@@ -20,9 +20,10 @@ module.exports = {
   mac: {
     category: 'public.app-category.productivity',
     icon: 'resources/icon.icns',
+    // Apple Silicon only: macOS 26 is the last release for Intel Macs.
     target: [
-      { target: 'dmg', arch: ['arm64', 'x64'] },
-      { target: 'zip', arch: ['arm64', 'x64'] },
+      { target: 'dmg', arch: ['arm64'] },
+      { target: 'zip', arch: ['arm64'] },
     ],
     identity: hasSigningIdentity ? undefined : '-',
     hardenedRuntime: hasSigningIdentity,

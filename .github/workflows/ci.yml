@@ -56,14 +56,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Always ad-hoc signed here; signing and notarization only happen in release.yml.
       - run: npm run ${{ matrix.script }}
-        env:
-          # Optional: set these repository secrets to sign and notarize the macOS build.
-          CSC_LINK: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       - uses: actions/upload-artifact@v5
         with:
           name: release-${{ matrix.os }}

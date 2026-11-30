@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('fromscratch', {
   ready: () => ipcRenderer.send('app:ready'),
   writeContent: content => ipcRenderer.send('content:write', content),
   setItem: (key, value) => ipcRenderer.send('storage:set', key, value),
-  openWebsite: () => ipcRenderer.send('shell:open-website'),
+  openReleases: () => ipcRenderer.send('shell:open-releases'),
   onAction: callback => {
     const listener = (_event, action, payload) => callback(action, payload);
     ipcRenderer.on('app:action', listener);

@@ -1,0 +1,91 @@
+name: Release
+
+# Push a tag that matches package.json, e.g.:
+#   npm version patch --no-git-tag-version && git commit -am "Release 1.5.1" && git tag v1.5.1 && git push --follow-tags
+# This builds macOS (Apple Silicon) and Linux packages and creates a *draft* GitHub release.
+# Review it (and, if the macOS build here was only ad-hoc signed, replace the macOS files with a
+# locally notarized build via `npm run release-macos`), then publish it. The app's update check only
+# sees published releases.
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tag matches package.json version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
+            exit 1
+          fi
+
+  build:
+    needs: verify
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: macos-latest
+            script: package-macos
+          - os: ubuntu-latest
+            script: package-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Smoke test
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run smoke-test
+      - run: npm run ${{ matrix.script }}
+        env:
+          # Without these secrets the macOS build is ad-hoc signed (see electron-builder.config.cjs).
+          CSC_LINK: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-${{ runner.os }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 != '' && secrets.APPLE_ID != '' }}
+        run: |
+          notes="Downloads: Apple Silicon Macs → \`.dmg\`; Linux → \`.AppImage\` (any distribution) or \`.deb\` (Debian/Ubuntu)."
+          if [ "$SIGNED" != "true" ]; then
+            notes="${notes}"$'\n\n'"> [!WARNING]"$'\n'"> The macOS build in this draft is only ad-hoc signed. Replace it with a notarized build (\`npm run release-macos\`) before publishing."
+          fi
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --title "FromScratch ${GITHUB_REF_NAME#v}" \
+            --notes "$notes" \
+            --generate-notes

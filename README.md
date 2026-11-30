@@ -1,20 +1,11 @@
-### Made by [@kilianvalkhof](https://twitter.com/kilianvalkhof)
-
-#### Other projects:
-
-- 💻 [Polypane](https://polypane.app) - Develop responsive websites and apps twice as fast on multiple screens at once
-- 🖌️ [Superposition](https://superposition.design) - Kickstart your design system by extracting design tokens from your website
-
----
-
-<img src="https://fromscratch.rocks/assets/img/icon.png?">
+<img src="resources/icon.png" width="128" alt="FromScratch icon">
 
 FromScratch
 ===========
 
 ## A simple but smart note-taking app
 
-FromScratch is a little app that you can use as a quick note taking or todo app.</p>
+FromScratch is a little app that you can use as a quick note taking or todo app.
 
 * Small and simple, the only UI is the text you type
 * Saves on-the-fly, no need to manually save
@@ -27,8 +18,55 @@ FromScratch is a little app that you can use as a quick note taking or todo app.
 * Portable mode support
 * Free
 
+> **About this fork:** FromScratch was created by [Kilian Valkhof](https://kilianvalkhof.com)
+> ([kilian/fromscratch](https://github.com/kilian/fromscratch)); its last release was 1.4.3 in 2019.
+> This fork brings it up to date for current and future versions of macOS and for Linux: a current
+> Electron, a native Apple Silicon build that is signed and notarized, and a hardened security model.
+> Your notes and settings from the original version carry over unchanged.
 
-### Shortcuts
+## Download
+
+Get the latest version from the [releases page](https://github.com/cod3cow/fromscratch/releases).
+
+| Platform | File |
+|---|---|
+| macOS 12 (Monterey) or newer, Apple Silicon | `FromScratch-<version>-arm64.dmg` |
+| Linux x86_64, any distribution | `FromScratch-<version>.AppImage` |
+| Debian, Ubuntu, Linux Mint and derivatives | `fromscratch_<version>_amd64.deb` |
+
+Intel Macs and Windows are not supported.
+
+**macOS:** open the `.dmg` and drag FromScratch into *Applications*.
+
+**Linux (AppImage):**
+
+```sh
+chmod +x FromScratch-*.AppImage
+./FromScratch-*.AppImage
+```
+
+AppImages need FUSE 2; on Ubuntu 22.04 or newer install it with `sudo apt install libfuse2`
+(`libfuse2t64` on 24.04 and later).
+
+**Linux (deb):**
+
+```sh
+sudo apt install ./fromscratch_*_amd64.deb
+```
+
+FromScratch is tested on X11. Wayland should work through Electron's native support but has not been
+verified yet.
+
+### Upgrading from the original FromScratch
+
+Install this version in place of the old one (on macOS, replace `/Applications/FromScratch.app`). Notes,
+theme, font size and folded sections are read from the same location as before (`~/.fromscratch`).
+The Homebrew cask and the AUR package named `fromscratch` still install the original 1.4.3.
+
+FromScratch checks this repository's releases on startup and shows a small banner when a newer version
+is available.
+
+## Shortcuts
 
 * <kbd>f1</kbd> - show/hide shortcut overview
 * <kbd>cmd/ctrl+up</kbd> - move current line up
@@ -49,92 +87,76 @@ FromScratch is a little app that you can use as a quick note taking or todo app.
 * <kbd>alt</kbd> - show or hide menu (Linux only)
 * <kbd>cmd/ctrl+s</kbd> - ...this does nothing.
 
-## Download
-Recent downloads for macOS and Linux available on https://fromscratch.rocks
+## Command line arguments
 
-Supported platforms: macOS 12 (Monterey) or newer on Apple Silicon and Intel, and 64-bit Linux
-(X11 and Wayland). Windows is no longer supported.
+**Portable mode:** `--portable [DIRECTORY]`
 
-For Arch users, [FromScratch is available on AUR](https://aur.archlinux.org/packages/fromscratch-bin/)
+Stores all files FromScratch generates – settings and your notes – in a "userdata" directory next to
+where you start FromScratch, or in the given directory. Use it for a USB stick, or to keep your notes in
+a synced cloud folder. A portable instance can run alongside a normal one.
 
-For macOS, you can also install FromScratch via Homebrew: ```$ brew install --cask fromscratch```
+```sh
+# portable mode, data in ./userdata
+fromscratch --portable
 
-### Development
+# portable mode, data in a custom directory
+fromscratch --portable ~/fromscratch_data
+```
+
+On macOS the executable is `/Applications/FromScratch.app/Contents/MacOS/FromScratch`.
+
+**Help:** `-h, --help` prints usage information.
+
+## FAQ
+
+*Where is my data saved?*
+
+In a plain text file, `content.txt`, in `~/.fromscratch`.
+
+*Can my data be saved in an alternate directory?*
+
+Yes, see **portable mode** above.
+
+## Development
 
 Requires Node.js 22.12 or newer (Node 24 LTS recommended).
 
 ```sh
-git clone https://github.com/kilian/fromscratch.git
+git clone https://github.com/cod3cow/fromscratch.git
 cd fromscratch && npm install
 
-# build and run
-npm start
-
-# development mode: rebuilds on change, reloads the window, separate data directory (~/.fromscratch/dev)
-npm run dev
-
-# lint and smoke test (starts the real app with a throwaway data directory)
+npm start                 # build and run
+npm run dev               # rebuild on change, reload window, separate data in ~/.fromscratch/dev
 npm run lint
-npm run smoke-test        # on headless Linux: xvfb-run -a npm run smoke-test
-```
+npm run smoke-test        # starts the real app with a throwaway data directory
+                          # (headless Linux: xvfb-run -a npm run smoke-test)
 
-The Electron binary is downloaded on first use. Behind a TLS-inspecting corporate proxy, let Node use the
-system certificate store: `NODE_OPTIONS=--use-system-ca npm start`.
-
-### Packaging
-
-```sh
-npm run package-macos     # release/*.dmg and *.zip for arm64 and x64
+npm run package-macos     # release/*.dmg and *.zip (Apple Silicon, macOS only)
 npm run package-linux     # release/*.AppImage and *.deb
 ```
 
-Without a signing certificate the macOS build is ad-hoc signed; users have to allow it once under
-*System Settings → Privacy & Security*. To sign and notarize, set `CSC_LINK`/`CSC_KEY_PASSWORD` (or `CSC_NAME` for
-a keychain identity) together with `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. See
-`electron-builder.config.cjs` and `.github/workflows/ci.yml`.
+The Electron binary is downloaded on first use. Behind a TLS-inspecting proxy, let Node use the system
+certificate store: `NODE_OPTIONS=--use-system-ca npm start`.
 
-### Command Line Arguments
-**Portable Mode**
-`--portable`
+**Releases:** push a tag matching the version in `package.json` (e.g. `v1.5.1`). GitHub Actions builds
+all packages and creates a draft release; publish it after review. Without a signing certificate the
+macOS build is only ad-hoc signed – `npm run release-macos` replaces it with a notarized build made on
+a Mac.
 
-Lets you store all the files FromScratch generates in a specified location, such as a USB-stick or
-other portable storage device. In this mode both the configuration files as well as your text content will be stored in
-a "userdata" directory alongside the FromScratch executable, or when given a directory as an argument, will store
-the files there.
+[`AGENTS.md`](AGENTS.md) documents the architecture, the decisions behind it, signing and notarization,
+the release process and known pitfalls – read it before making larger changes.
 
-You can also use this to store the FromScratch configuration files, and the text content, in a synced cloud storage
-folder.
+## Credits
 
-```
-# run FromScratch in portable mode, saving data in application directory.
-fromscratch --portable
-```
+FromScratch was created by [Kilian Valkhof](https://kilianvalkhof.com) and is built upon these open
+source projects: [Electron](https://www.electronjs.org), [React](https://react.dev),
+[Fira Code](https://github.com/tonsky/FiraCode) and [CodeMirror](https://codemirror.net). It was
+originally based on [electron-react-boilerplate](https://github.com/electron-react-boilerplate/electron-react-boilerplate).
 
-```
-# run FromScratch in portable mode, saving data in custom directory.
-fromscratch --portable ~/fromscratch_data
-```
-**help**
-`-h, --help`
+From the original README: "Thanks to @bittersweet for helping me set up IPC to work around a
+particularly nasty bug, @chentsulin for the electron-react-boilerplate, and @ctrauma for the portable
+bits."
 
-Prints help information
+## License
 
-### FAQ
-*Where is my data saved?*
-
-Your data is saved in a plain text file content.txt in ~/.fromscratch.
-
-*Can my data be saved in an alternate directory?*
-
-Yes! See the **portable mode** section under the **Command Line Arguments** heading above.
-
-### Credits
-
-FromScratch is built upon these open source projects:
-	<a href="http://electron.atom.io">Electron</a>,
-	<a href="https://facebook.github.io/react/">React</a>,
-	<a href="https://github.com/tonsky/FiraCode">Fira Code</a> and
-	<a href="http://codemirror.net/">CodeMirror</a>, and was originally based on
-	<a href="https://github.com/chentsulin/electron-react-boilerplate">Electron-react-boilerplate</a>.
-
-Thanks to @bittersweet for helping me set up IPC to work around a particularly nasty bug, @chentsulin for the electron-react-boilerplate, and @ctrauma for the portable bits.
+[MIT](LICENSE)

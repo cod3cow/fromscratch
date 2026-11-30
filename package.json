@@ -13,11 +13,12 @@
     "smoke-test": "npm run build && node scripts/smoke-test.mjs",
     "package": "npm run build && electron-builder --config electron-builder.config.cjs --publish never",
     "package-macos": "npm run build && electron-builder --config electron-builder.config.cjs --mac --publish never",
-    "package-linux": "npm run build && electron-builder --config electron-builder.config.cjs --linux --publish never"
+    "package-linux": "npm run build && electron-builder --config electron-builder.config.cjs --linux --publish never",
+    "release-macos": "scripts/release-macos.sh"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/kilian/fromscratch/"
+    "url": "https://github.com/cod3cow/fromscratch"
   },
   "author": {
     "name": "Kilian Valkhof",
@@ -26,7 +27,7 @@
   },
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/kilian/fromscratch/issues"
+    "url": "https://github.com/cod3cow/fromscratch/issues"
   },
   "keywords": [
     "electron",
@@ -34,7 +35,7 @@
     "scratchpad",
     "codemirror"
   ],
-  "homepage": "https://fromscratch.rocks",
+  "homepage": "https://github.com/cod3cow/fromscratch",
   "engines": {
     "node": ">=22.12.0"
   },
