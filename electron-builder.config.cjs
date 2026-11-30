@@ -11,7 +11,7 @@ const hasSigningIdentity = Boolean(process.env.CSC_LINK || process.env.CSC_NAME)
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   productName: 'FromScratch',
-  appId: 'com.kilianvalkhof.FromScratch',
+  appId: 'eco.schmidt.FromScratch',
   files: ['dist/**/*', 'package.json'],
   directories: {
     buildResources: 'resources',
