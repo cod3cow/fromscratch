@@ -93,6 +93,19 @@ Without a signing certificate the macOS build is ad-hoc signed; users have to al
 a keychain identity) together with `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. See
 `electron-builder.config.cjs` and `.github/workflows/ci.yml`.
 
+Locally, the safest way is to keep the notarization credentials in the keychain:
+
+```sh
+# once: store the app-specific password in the keychain (prompts for it)
+xcrun notarytool store-credentials "fromscratch" --apple-id <apple-id> --team-id <team-id>
+
+# sign with the Developer ID certificate from the keychain and notarize
+CSC_NAME="<Name> (<team-id>)" APPLE_KEYCHAIN_PROFILE=fromscratch npm run package-macos
+```
+
+Do not set `APPLE_KEYCHAIN` unless the profile lives in a specific keychain file; without it, `notarytool`
+looks in the default location used by `store-credentials`.
+
 ### Command Line Arguments
 **Portable Mode**
 `--portable`
