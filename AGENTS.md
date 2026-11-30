@@ -155,10 +155,15 @@ Done and verified:
 - Existing upstream data loads correctly (content, light theme, font size, folds)
 - Signed + notarized macOS build installed locally in `/Applications`
 - AppImage + deb build; installed .deb launches
+- **v1.5.0 released** (2026-11-30): Linux packages from the release workflow, macOS DMG/ZIP built and
+  notarized locally (GitHub had no macOS runner); all five signing secrets are set in the repository
 
 Open:
 - Test on a real Linux desktop, including Wayland and the AppArmor sandbox note above
 - CI signing secrets (optional; see Releasing)
 - `.deb` maintainer field (`electron-builder.config.cjs` → `linux.maintainer`) still names the upstream
   author
-- First tagged release (`v1.5.0` or `v1.5.1`)
+- macOS 27 marks `hdiutil attach/detach` as deprecated (in favour of `diskutil image`); electron-builder's
+  DMG step uses hdiutil, so DMG builds may break on a future macOS until electron-builder adapts
+- A release where the macOS build is signed and notarized by CI (secrets are set, but GitHub had no
+  Apple Silicon runner for v1.5.0)
