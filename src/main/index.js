@@ -119,9 +119,14 @@ ipcMain.on('app:ready', async event => {
   if (!isFromMainWindow(event) || !isSmokeTest) return;
   const screenshot = process.env.FROMSCRATCH_SMOKE_SCREENSHOT;
   if (screenshot) {
-    await new Promise(resolve => setTimeout(resolve, 500)); // let fonts and layout settle
-    const image = await mainWindow.webContents.capturePage();
-    fs.writeFileSync(screenshot, image.toPNG());
+    // Best effort: capturing can fail on headless machines without a GPU (e.g. CI runners).
+    try {
+      await new Promise(resolve => setTimeout(resolve, 500)); // let fonts and layout settle
+      const image = await mainWindow.webContents.capturePage();
+      fs.writeFileSync(screenshot, image.toPNG());
+    } catch (err) {
+      console.warn('Could not capture screenshot:', err.message);
+    }
   }
   console.log('FROMSCRATCH_SMOKE_TEST_OK');
   app.quit();
