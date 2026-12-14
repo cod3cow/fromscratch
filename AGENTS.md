@@ -66,13 +66,15 @@ vibrancy behind it.
   the renderer follows via `prefers-color-scheme` (no JS involved).
 - **Theming:** main owns the theme (`theme`: `system` | `light` | `dark`, default `system`) and sets
   `nativeTheme.themeSource`; Cmd/Ctrl+I flips the shown appearance and lands on `system` when that
-  matches the OS. Colours are CSS custom properties in `styles/_variables.scss` (light + dark set,
-  derived tones via `color-mix`, translucent so they work over vibrancy). The system accent colour
+  matches the OS. Colours are CSS custom properties in `styles/_variables.scss` (neutral light + dark
+  set modelled on the macOS label colour / libadwaita, derived tones via `color-mix`, translucent so
+  they work over vibrancy). The system accent colour
   (macOS `systemPreferences.getAccentColor()`, Linux XDG portal `org.freedesktop.appearance
   accent-color` via `gdbus`, re-read on window focus) is sent to the renderer and set as `--accent`
   (cursor, selection, search). Terminal colour schemes were considered and rejected: they belong to
   each terminal app, there is no system API for them.
-- **Text inset:** `--text-inset` (`clamp(1.5em, 5vw, 3.5em)`) is shared by lines, fold gutter and
+- **Text inset:** `--text-inset` (20px, same as the macOS widget margin and `trafficLightPosition`
+  {20, 20}, so the close button sits above the text start) is shared by lines, fold gutter and
   search bar. The line padding rule needs `pre.CodeMirror-line` to beat CodeMirror's own
   `padding: 0 4px`.
 - **Linux window:** normal frame. `titleBarStyle: 'hidden'` must stay macOS-only – on Linux it creates

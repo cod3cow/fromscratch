@@ -4,16 +4,18 @@
 // of the macOS vibrancy alike.
 
 // Keep the backgrounds in sync with DARK_BACKGROUND / LIGHT_BACKGROUND in src/main/index.js.
-$dark-bg: #002b36;
-$light-bg: #eef3f3;
+$dark-bg: #1e1e1e;
+$light-bg: #fbfbfb;
 
 @mixin tokens {
   :root {
     color-scheme: dark;
     --bg: #{$dark-bg};
-    --text: #829696; // 4.8:1 on --bg
-    --text-strong: #b9c7c7;
-    --accent: #268bd2; // fallback when the system has no accent colour
+    // Neutral, modelled on the macOS label colour and libadwaita's view colours: ~85 % white instead
+    // of pure white, which glares on dark backgrounds.
+    --text: #d6d6d6; // 12.6:1 on --bg
+    --text-strong: #f2f2f2;
+    --accent: #3584e4; // fallback when the system has no accent colour
     --shadow: rgba(0, 0, 0, 0.35);
   }
 
@@ -21,18 +23,17 @@ $light-bg: #eef3f3;
     :root {
       color-scheme: light;
       --bg: #{$light-bg};
-      --text: #4f6164; // 5.7:1 on --bg
-      --text-strong: #22302f;
-      --accent: #1f6fb2;
+      --text: #2b2b2b; // 13.8:1 on --bg (~85 % black)
+      --text-strong: #000;
+      --accent: #1c71d8;
       --shadow: rgba(0, 0, 0, 0.15);
     }
   }
 
   :root {
-    // Horizontal text inset: scales with the window, bounded so text never hugs the edge on narrow
-    // windows nor drifts too far in on wide ones. Resolved in em where used, so it follows the font
-    // size setting.
-    --text-inset: clamp(1.5em, 5vw, 3.5em);
+    // Horizontal text inset on a 20px grid: matches the content margin of macOS widgets and lines up
+    // with the close button (trafficLightPosition in main). Fixed, so it does not grow with the window.
+    --text-inset: 20px;
 
     --editor-bg: var(--bg);
     --surface: color-mix(in srgb, var(--text) 12%, var(--bg)); // banners, search bar (opaque)

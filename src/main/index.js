@@ -86,8 +86,8 @@ const readContent = () => (fs.existsSync(contentFile) ? fs.readFileSync(contentF
 // 'system' follows the OS light/dark setting; 'light'/'dark' are explicit overrides. The renderer
 // styles itself via `prefers-color-scheme`, which Chromium derives from nativeTheme.themeSource.
 const THEMES = ['system', 'light', 'dark'];
-const DARK_BACKGROUND = '#002b36'; // keep in sync with $dark-bg in styles/_variables.scss
-const LIGHT_BACKGROUND = '#eef3f3'; // keep in sync with $light-bg
+const DARK_BACKGROUND = '#1e1e1e'; // keep in sync with $dark-bg in styles/_variables.scss
+const LIGHT_BACKGROUND = '#fbfbfb'; // keep in sync with $light-bg
 
 const loadTheme = () => {
   const theme = getItem('theme');
@@ -295,6 +295,9 @@ const createWindow = () => {
   if (isMac) {
     Object.assign(windowSettings, {
       titleBarStyle: 'hidden',
+      // Inset like windows with a toolbar (Finder, Notes) instead of the cramped titlebar default.
+      // The text inset (--text-inset) lines up with the left edge of the close button.
+      trafficLightPosition: { x: 20, y: 20 },
       vibrancy: 'under-window',
       visualEffectState: 'active',
       backgroundColor: '#00000000',
