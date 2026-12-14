@@ -7,15 +7,21 @@
 #   - notarytool keychain profile:  xcrun notarytool store-credentials "fromscratch" --apple-id … --team-id …
 #   - gh CLI, authenticated
 #
-# Usage:  CSC_NAME="Your Name (TEAMID)" npm run release-macos
+# Usage:  npm run release-macos            (signs as the maintainer's identity by default)
+#         CSC_NAME="Your Name (TEAMID)" npm run release-macos
 set -euo pipefail
 
 if [[ "$(uname)" != "Darwin" ]]; then
   echo "release-macos only works on macOS." >&2
   exit 1
 fi
-: "${CSC_NAME:?Set CSC_NAME to your signing identity, e.g. CSC_NAME=\"Your Name (TEAMID)\"}"
-export CSC_NAME
+# electron-builder rejects the "Developer ID Application: " prefix that `security find-identity` shows.
+CSC_NAME="${CSC_NAME:-Alexander Schmidt (46G968G89X)}"
+export CSC_NAME="${CSC_NAME#Developer ID Application: }"
+# Behind a TLS-inspecting proxy, Node only trusts the proxy's CA when it uses the OS certificate store.
+if [[ "${NODE_OPTIONS:-}" != *--use-system-ca* ]] && node --use-system-ca -e '' 2>/dev/null; then
+  export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--use-system-ca"
+fi
 export APPLE_KEYCHAIN_PROFILE="${APPLE_KEYCHAIN_PROFILE:-fromscratch}"
 
 cd "$(dirname "$0")/.."
@@ -37,4 +43,10 @@ done
 
 gh release upload "$tag" release/FromScratch-"${version}"-arm64.dmg release/FromScratch-"${version}"-arm64-mac.zip \
   --repo "$repo" --clobber
+
+# Drop the "macOS build is missing / only ad-hoc signed" warning the Release workflow put in the notes.
+notes="$(gh release view "$tag" --repo "$repo" --json body --jq .body |
+  node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(s.replace(/\n*> \[!WARNING\]\n> The macOS build[^\n]*\n?/,"\n")))')"
+gh release edit "$tag" --repo "$repo" --notes "$notes" >/dev/null
+
 echo "Uploaded notarized macOS build to $tag. Review and publish the release on GitHub."
