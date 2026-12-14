@@ -3,8 +3,9 @@ name: Release
 # Push a tag that matches package.json, e.g.:
 #   npm version patch --no-git-tag-version && git commit -am "Release 1.5.1" && git tag v1.5.1 && git push --follow-tags
 # This builds macOS (Apple Silicon) and Linux packages and creates a *draft* GitHub release.
-# Review it (and, if the macOS build here was only ad-hoc signed, replace the macOS files with a
-# locally notarized build via `npm run release-macos`), then publish it. The app's update check only
+# If the macOS job fails or GitHub has no macOS runner available (it happens), the draft is still
+# created with the Linux files; add the macOS files with `npm run release-macos` on a Mac. The same
+# command replaces an ad-hoc signed macOS build. Then publish the draft – the app's update check only
 # sees published releases.
 
 on:
@@ -30,7 +31,7 @@ jobs:
   build:
     needs: verify
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - os: macos-latest
@@ -67,7 +68,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [verify, build]
+    # Also run when only the macOS build failed or was cancelled; Linux files are required.
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v5
@@ -79,8 +82,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SIGNED: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 != '' && secrets.APPLE_ID != '' }}
         run: |
+          shopt -s nullglob
+          linux=(artifacts/*.AppImage artifacts/*.deb)
+          mac=(artifacts/*.dmg)
+          if [ ${#linux[@]} -eq 0 ]; then
+            echo "::error::Linux packages are missing – not creating a release."
+            exit 1
+          fi
           notes="Downloads: Apple Silicon Macs → \`.dmg\`; Linux → \`.AppImage\` (any distribution) or \`.deb\` (Debian/Ubuntu)."
-          if [ "$SIGNED" != "true" ]; then
+          if [ ${#mac[@]} -eq 0 ]; then
+            notes="${notes}"$'\n\n'"> [!WARNING]"$'\n'"> The macOS build is missing (the macOS job failed or no runner was available). Add it with \`npm run release-macos\` before publishing."
+          elif [ "$SIGNED" != "true" ]; then
             notes="${notes}"$'\n\n'"> [!WARNING]"$'\n'"> The macOS build in this draft is only ad-hoc signed. Replace it with a notarized build (\`npm run release-macos\`) before publishing."
           fi
           gh release create "$GITHUB_REF_NAME" artifacts/* \
