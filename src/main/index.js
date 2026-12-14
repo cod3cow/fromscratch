@@ -129,7 +129,13 @@ const windowBackground = () => (nativeTheme.shouldUseDarkColors ? DARK_BACKGROUN
 let accentColor = null;
 
 const toHex = channels =>
-  `#${channels.map(c => Math.round(Math.min(Math.max(c, 0), 255)).toString(16).padStart(2, '0')).join('')}`;
+  `#${channels
+    .map(c =>
+      Math.round(Math.min(Math.max(c, 0), 255))
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`;
 
 const readAccentColor = () =>
   new Promise(resolve => {
@@ -146,6 +152,7 @@ const readAccentColor = () =>
     // sRGB triple of doubles in [0, 1]; values outside that range mean "not set".
     execFile(
       'gdbus',
+      // prettier-ignore
       [
         'call', '--session',
         '--dest', 'org.freedesktop.portal.Desktop',

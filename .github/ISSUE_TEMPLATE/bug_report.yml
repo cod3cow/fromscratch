@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work as expected
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: version
+    attributes:
+      label: FromScratch version
+      placeholder: e.g. 1.6.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: e.g. macOS 27.2, Ubuntu 26.04 (GNOME, Wayland)
+    validations:
+      required: true

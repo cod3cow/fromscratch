@@ -43,7 +43,10 @@ module.exports = {
     icon: 'resources/icon.png',
     target: ['AppImage', 'deb'],
     category: 'Utility',
+    // Electron uses package.json desktopName as Wayland app_id / X11 WM_CLASS; this names the
+    // installed .desktop file and StartupWMClass to match, so the window maps to its launcher.
+    syncDesktopName: true,
     synopsis: 'Simple autosaving scratchpad',
-    maintainer: 'Kilian Valkhof <kilian@kilianvalkhof.com>',
+    maintainer: 'Alexander Schmidt <alexander@schmidt.eco>',
   },
 };

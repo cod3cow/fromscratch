@@ -10,7 +10,10 @@ FromScratch is a tiny autosaving scratchpad (Electron + React + CodeMirror 5). T
 of [kilian/fromscratch](https://github.com/kilian/fromscratch) (last upstream release 1.4.3, 2019),
 modernized in 2026 to run on current and future macOS versions and on Linux.
 
-- Fork: `cod3cow/fromscratch` (git remote `fork`; `origin` points to upstream and is only for pulling)
+- Repository: `cod3cow/fromscratch` (git remote `origin`; `upstream` points to kilian/fromscratch, kept
+  only for reference). Detaching the GitHub fork relation was requested on 2026-12-14 (pending);
+  upstream is inactive since 2019. Maintainer: Alexander Schmidt <alexander@schmidt.eco> (package.json `author`, deb
+  `maintainer`); Kilian Valkhof stays credited as `contributors`, in LICENSE and in the README.
 - Bundle identifier: `eco.schmidt.FromScratch`
 - Supported: macOS 12+ on **Apple Silicon only**, 64-bit Linux (x86_64). **Windows is not supported**
   and should not be re-added.
@@ -28,15 +31,16 @@ electron-builder.config.cjs  packaging (dmg/zip arm64, AppImage/deb), signing lo
 build/entitlements.mac.plist hardened-runtime entitlements (allow-jit)
 .github/workflows/ci.yml      lint + smoke test + packaging on macOS and Ubuntu for PRs/master
 .github/workflows/release.yml tag v*.*.* -> build both platforms -> draft GitHub release
+.github/dependabot.yml   monthly grouped npm + Actions updates (CodeMirror/ESLint majors ignored)
 ```
 
 ## Commands
 
 ```sh
-npm ci                     # install (Node >= 22.12, Node 24 LTS recommended)
+npm ci                     # install (Node >= 22.12, Node 26 LTS recommended; CI uses 26)
 npm start                  # build + run
 npm run dev                # watch build, auto-reload, devtools, data in ~/.fromscratch/dev
-npm run lint               # ESLint 9 flat config
+npm run lint               # ESLint 9 flat config + prettier --check (npm run format to fix)
 npm run smoke-test         # build + launch real app headless-ish; headless Linux: xvfb-run -a npm run smoke-test
 npm run package-linux      # release/*.AppImage, *.deb   (works on Linux and macOS)
 npm run package-macos      # release/*.dmg, *.zip        (macOS only)
@@ -77,6 +81,10 @@ vibrancy behind it.
   {20, 20}, so the close button sits above the text start) is shared by lines, fold gutter and
   search bar. The line padding rule needs `pre.CodeMirror-line` to beat CodeMirror's own
   `padding: 0 4px`.
+- **Linux window association:** `desktopName: fromscratch.desktop` in package.json plus
+  `linux.syncDesktopName` make the window's WM_CLASS / Wayland app_id, the installed .desktop file
+  name and `StartupWMClass` all `fromscratch` (verified with xprop under Xvfb). Before that,
+  `StartupWMClass=FromScratch` never matched the real WM_CLASS. Don't rename either without the other.
 - **Linux window:** normal frame. `titleBarStyle: 'hidden'` must stay macOS-only – on Linux it creates
   a frameless, unmovable window.
 - **Data compatibility:** notes in `~/.fromscratch/content.txt`, settings as node-localstorage
@@ -99,7 +107,7 @@ vibrancy behind it.
 ## Releasing
 
 1. Bump the version: `npm version patch --no-git-tag-version` (or minor/major), commit.
-2. Tag and push: `git tag -s vX.Y.Z -m "FromScratch X.Y.Z" && git push fork master --follow-tags`.
+2. Tag and push: `git tag -s vX.Y.Z -m "FromScratch X.Y.Z" && git push origin master --follow-tags`.
    The tag must be annotated: `--follow-tags` skips lightweight tags, and with `tag.gpgsign = true`
    (as on the maintainer's Mac) a plain `git tag vX.Y.Z` fails with "no tag message?". Use `-a`
    instead of `-s` where no signing key is set up.
@@ -170,10 +178,13 @@ private key) has to happen where the key lives – it was created in the login k
   the log are harmless.
 - **GitHub macOS runners** occasionally never get assigned; the job then shows as *cancelled* with no
   steps or logs. Just re-run it (`gh run rerun <id> --failed`).
-- `npm audit` reports a moderate `minimatch` issue inside electron-builder – build tooling only, not
-  shipped in the app.
+- `npm audit` reports `tar`, `glob` and `minimatch` advisories inside electron-builder (latest 26.18
+  as of 2026-12) – build tooling only, not shipped in the app. `npm audit fix --force` would downgrade
+  electron-builder; don't.
+- **ESLint 10** is out but `eslint-plugin-react` 7.37 only declares support up to ESLint 9; stay on 9
+  until it does. Prettier formats code only – Markdown is hand-wrapped and listed in `.prettierignore`.
 
-## Status (2026-11-30)
+## Status (2026-12-14)
 
 Done and verified:
 - Modernization (Electron 45, React 19, esbuild, Sass modules), lint clean
@@ -185,13 +196,14 @@ Done and verified:
   notarized locally (GitHub had no macOS runner); all five signing secrets are set in the repository
 - **v1.6.0** (2026-12-14): system theme + accent colour; macOS built locally with
   `npm run release-macos` because CI notarization failed with HTTP 401
+- Cleanup (2026-12-14): dependencies and Actions updated, Node 26 in CI, Dependabot, Prettier in
+  lint, own maintainer/author, upstream FUNDING/issue template and Windows icon removed, issues
+  enabled, About website → latest release
 
 Open:
 - Test on a real Linux desktop, including Wayland, the AppArmor sandbox note above, and that
   light/dark and the accent colour follow GNOME/KDE settings (portal path not yet verified)
 - CI notarization: `APPLE_APP_SPECIFIC_PASSWORD` is invalid (HTTP 401); deliberately not fixed, local
   `npm run release-macos` is the standard path (see Releasing, step 4)
-- `.deb` maintainer field (`electron-builder.config.cjs` → `linux.maintainer`) still names the upstream
-  author
 - macOS 27 marks `hdiutil attach/detach` as deprecated (in favour of `diskutil image`); electron-builder's
   DMG step uses hdiutil, so DMG builds may break on a future macOS until electron-builder adapts
