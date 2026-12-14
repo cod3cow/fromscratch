@@ -14,7 +14,7 @@ FromScratch is a little app that you can use as a quick note taking or todo app.
 * Use checkboxes to keep track of your TODO's
 * Powerful keyboard control
 * Replaces common syntax with symbols, such as arrows
-* Dark and Light theme
+* Light and dark theme that follows the system appearance and accent colour (macOS, GNOME, KDE)
 * Portable mode support
 * Free
 
@@ -83,7 +83,7 @@ is available.
 * <kbd>cmd/ctrl+g</kbd> - jump to line (you can also use <line>:<character> notation, or go relative lines with +<line> and -<line>)
 * <kbd>cmd/ctrl+/</kbd> or <kbd>cmd/ctrl+l</kbd> - Add or toggle a checkbox
 * <kbd>f11</kbd> - Toggle fullscreen
-* <kbd>cmd/ctrl+i</kbd> - Toggle between light and dark theme
+* <kbd>cmd/ctrl+i</kbd> - Toggle light/dark; toggling back follows the system again (also under View → Appearance)
 * <kbd>alt</kbd> - show or hide menu (Linux only)
 * <kbd>cmd/ctrl+s</kbd> - ...this does nothing.
 
