@@ -104,7 +104,7 @@ function Shortcuts({ platform, visible, toggleShortcutsVisible }) {
           <span>
             <kbd>{CmdOrCtrl}+i</kbd>
           </span>
-          <span>Toggle between light and dark theme</span>
+          <span>Toggle light/dark (toggling back follows the system again)</span>
         </li>
         {platform !== 'darwin' && (
           <li>

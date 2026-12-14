@@ -89,7 +89,7 @@ export default function FromScratch({ initialState }) {
   const cmRef = useRef(null);
 
   const [fontSize, setFontSize] = useState(initialState.fontSize);
-  const [lightTheme, setLightTheme] = useState(initialState.lightTheme);
+  const [accentColor, setAccentColor] = useState(initialState.accentColor);
   const [saveMessageVisible, setSaveMessageVisible] = useState(false);
   const [latestVersion, setLatestVersion] = useState(null);
   const [shortcutsVisible, setShortcutsVisible] = useState(false);
@@ -149,15 +149,17 @@ export default function FromScratch({ initialState }) {
     if (cmRef.current) cmRef.current.refresh();
   }, [fontSize]);
 
+  // The system accent colour (null = use the CSS fallback). Set on the root so dialogs and the
+  // shortcuts overlay pick it up too. Light/dark itself is pure CSS via prefers-color-scheme.
   useEffect(() => {
-    api.setItem('lightTheme', lightTheme);
-  }, [lightTheme]);
+    const root = document.documentElement.style;
+    if (accentColor) root.setProperty('--accent', accentColor);
+    else root.removeProperty('--accent');
+  }, [accentColor]);
 
   const updateFont = useCallback((diff, reset) => {
     setFontSize(current => (reset ? 1 : clampFontSize(current + diff)));
   }, []);
-
-  const toggleTheme = useCallback(() => setLightTheme(current => !current), []);
 
   const toggleShortcuts = useCallback(() => setShortcutsVisible(visible => !visible), []);
 
@@ -179,8 +181,8 @@ export default function FromScratch({ initialState }) {
         case 'decrease-font':
           updateFont(-0.1);
           break;
-        case 'toggle-theme':
-          toggleTheme();
+        case 'accent-color':
+          setAccentColor(payload);
           break;
         case 'toggle-shortcuts':
           toggleShortcuts();
@@ -196,7 +198,7 @@ export default function FromScratch({ initialState }) {
       clearTimeout(saveTimer);
       unsubscribe();
     };
-  }, [initialState, updateFont, toggleTheme, toggleShortcuts]);
+  }, [initialState, updateFont, toggleShortcuts]);
 
   useEffect(() => {
     const prevent = event => event.preventDefault();
@@ -219,10 +221,7 @@ export default function FromScratch({ initialState }) {
     setLatestVersion(null);
   };
 
-  const style = {
-    fontSize: `${fontSize}rem`,
-    ...(lightTheme ? { filter: 'invert(100%) hue-rotate(20deg) brightness(1.1) contrast(1.4) grayscale(20%)' } : {}),
-  };
+  const style = { fontSize: `${fontSize}rem` };
 
   return (
     <div style={style} data-platform={initialState.platform}>

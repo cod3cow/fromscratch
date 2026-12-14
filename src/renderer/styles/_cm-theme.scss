@@ -1,44 +1,43 @@
-@use 'sass:color';
-@use 'variables' as *;
-
 .cm-s-fromscratch {
   &.CodeMirror {
-    background: $bgColor;
-    color: $textColor;
+    background: transparent; // .editor paints the background
+    color: var(--text);
   }
 
+  // Selection uses the system accent colour while focused and turns neutral when the window is in
+  // the background, like native text views.
   div.CodeMirror-selected {
-    background: color.adjust($bgColor, $lightness: 5%);
-    color: color.adjust($textColor, $lightness: 15%);
+    background: var(--selection-inactive);
+  }
+  &.CodeMirror-focused div.CodeMirror-selected,
+  .CodeMirror-line::selection,
+  .CodeMirror-line > span::selection,
+  .CodeMirror-line > span > span::selection {
+    background: var(--selection);
   }
 
-  .CodeMirror-line {
-    padding-left: 5vw;
-    padding-right: 5vw;
+  // `pre` is needed to beat CodeMirror's own `.CodeMirror pre.CodeMirror-line { padding: 0 4px }`.
+  pre.CodeMirror-line,
+  pre.CodeMirror-line-like {
+    padding-inline: var(--text-inset);
   }
 
   .CodeMirror-cursor {
-    border-left: 1px solid color.adjust($textColor, $lightness: -5%);
+    border-left: 2px solid var(--accent);
   }
 
   .CodeMirror-activeline-background {
-    background: linear-gradient(
-      90deg,
-      $bgColor 0%,
-      color.adjust($bgColor, $lightness: 1%) 4%,
-      color.adjust($bgColor, $lightness: 1%) 60%,
-      $bgColor 100%
-    );
+    background: linear-gradient(90deg, transparent 0%, var(--faint) 4%, var(--faint) 60%, transparent 100%);
   }
 
   .CodeMirror-gutters {
     background: transparent;
     border: 0;
-    left: calc(5vw - 0.7em) !important;
+    left: calc(var(--text-inset) - 0.7em) !important;
     pointer-events: none;
   }
   .CodeMirror-gutter-elt {
-    left: calc(5vw - 0.7em) !important;
+    left: calc(var(--text-inset) - 0.7em) !important;
   }
 
   .CodeMirror-activeline-gutter {
@@ -47,14 +46,13 @@
 
   .CodeMirror-guttermarker-subtle,
   .CodeMirror-foldmarker {
-    color: color.adjust($bgColor, $lightness: 10%);
+    color: var(--subtle);
     cursor: pointer;
   }
 
   .CodeMirror-foldmarker {
-    color: color.adjust($bgColor, $lightness: 20%);
-    text-shadow: 0 0 rgba(0, 0, 0, 0);
-    background: color.adjust($bgColor, $lightness: 3%);
+    text-shadow: none;
+    background: var(--faint);
     border-radius: 0.25em;
     line-height: 0.125em;
     height: 0.625em;
@@ -79,7 +77,7 @@
   }
 
   .CodeMirror-overlayscroll-vertical div {
-    background: color.adjust($bgColor, $lightness: 4%);
+    background: var(--scrollbar);
     border-radius: 0;
     transition:
       0.3s ease background,
@@ -87,28 +85,8 @@
 
     &:hover {
       width: 8px;
-      background: color.adjust($bgColor, $lightness: 8%);
+      background: var(--scrollbar-hover);
     }
-  }
-}
-
-[data-platform='darwin'] .cm-s-fromscratch {
-  &.CodeMirror {
-    background: transparent;
-  }
-
-  div.CodeMirror-selected {
-    background: color.adjust(color.adjust($bgColor, $lightness: 5%), $alpha: -0.5);
-  }
-
-  .CodeMirror-activeline-background {
-    background: linear-gradient(
-      90deg,
-      color.adjust($textColor, $alpha: -1) 0%,
-      color.adjust(color.adjust($bgColor, $lightness: 1%), $alpha: -0.5) 4%,
-      color.adjust(color.adjust($bgColor, $lightness: 1%), $alpha: -0.5) 60%,
-      color.adjust($bgColor, $alpha: -1) 100%
-    );
   }
 }
 
@@ -122,31 +100,24 @@
 }
 
 .CodeMirror-search-match {
-  background: color.adjust($bgColor, $lightness: 20%);
-  -moz-box-sizing: border-box;
+  background: var(--accent);
   box-sizing: border-box;
   opacity: 0.5;
 }
 
 .cm-searching {
-  background: color.adjust($bgColor, $lightness: 4%);
-  outline: 2px solid color.adjust($bgColor, $lightness: 4%);
-  color: color.adjust($textColor, $lightness: 20%);
-}
-
-[data-platform='darwin'] .cm-searching {
-  background: color.adjust(color.adjust($bgColor, $lightness: 4%), $alpha: -0.5);
+  background: var(--search-match);
+  outline: 2px solid var(--search-match);
+  color: var(--text-strong);
 }
 .CodeMirror-dialog {
   z-index: 6;
-  background: rgba(255, 255, 255, 0.1);
-
-  /* no transparancy so overlapping the updater looks correct */
-  background: rgb(25, 64, 74);
-  color: rgba(255, 255, 255, 0.4);
+  /* opaque on Linux so overlapping the updater looks correct */
+  background: var(--surface);
+  color: var(--text);
   width: 100%;
   line-height: 2rem;
-  padding: 1rem calc(11px + 5vw) 0;
+  padding: 1rem var(--text-inset) 0;
   position: fixed;
   top: -1rem;
 }
@@ -169,6 +140,8 @@
   color: inherit;
   font-family: inherit;
   font-size: inherit;
+  background: transparent;
+  caret-color: var(--accent);
 }
 
 .CodeMirror-dialog button {
@@ -179,14 +152,14 @@
   display: inline-block;
   padding: 0 5px;
   margin: 0 5px;
-  color: color.adjust($textColor, $lightness: -5%);
+  color: var(--text);
   cursor: default;
 }
 
 .CodeMirror-dialog button:hover,
 .CodeMirror-dialog button:focus,
 .CodeMirror-dialog button:active {
-  color: color.adjust($textColor, $lightness: 15%);
+  color: var(--text-strong);
   outline: 0;
 }
 

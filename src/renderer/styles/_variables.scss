@@ -1,2 +1,55 @@
-$bgColor: rgba(0, 43, 54, 1);
-$textColor: rgba(130, 150, 150, 1);
+// Colour tokens. Light/dark follows nativeTheme.themeSource in main (system, or the user's override)
+// through `prefers-color-scheme`; --accent is replaced at runtime by the system accent colour.
+// All derived colours are translucent mixes, so they work on the opaque Linux background and on top
+// of the macOS vibrancy alike.
+
+// Keep the backgrounds in sync with DARK_BACKGROUND / LIGHT_BACKGROUND in src/main/index.js.
+$dark-bg: #002b36;
+$light-bg: #eef3f3;
+
+@mixin tokens {
+  :root {
+    color-scheme: dark;
+    --bg: #{$dark-bg};
+    --text: #829696; // 4.8:1 on --bg
+    --text-strong: #b9c7c7;
+    --accent: #268bd2; // fallback when the system has no accent colour
+    --shadow: rgba(0, 0, 0, 0.35);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --bg: #{$light-bg};
+      --text: #4f6164; // 5.7:1 on --bg
+      --text-strong: #22302f;
+      --accent: #1f6fb2;
+      --shadow: rgba(0, 0, 0, 0.15);
+    }
+  }
+
+  :root {
+    // Horizontal text inset: scales with the window, bounded so text never hugs the edge on narrow
+    // windows nor drifts too far in on wide ones. Resolved in em where used, so it follows the font
+    // size setting.
+    --text-inset: clamp(1.5em, 5vw, 3.5em);
+
+    --editor-bg: var(--bg);
+    --surface: color-mix(in srgb, var(--text) 12%, var(--bg)); // banners, search bar (opaque)
+    --surface-hover: color-mix(in srgb, var(--text) 20%, var(--bg));
+    --faint: color-mix(in srgb, var(--text) 6%, transparent); // active line, fold widget
+    --subtle: color-mix(in srgb, var(--text) 35%, transparent); // fold markers
+    --scrollbar: color-mix(in srgb, var(--text) 18%, transparent);
+    --scrollbar-hover: color-mix(in srgb, var(--text) 35%, transparent);
+    --selection: color-mix(in srgb, var(--accent) 35%, transparent);
+    --selection-inactive: color-mix(in srgb, var(--text) 18%, transparent);
+    --search-match: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+
+  // macOS: let the window vibrancy shine through a light tint of the background colour.
+  [data-platform='darwin'] {
+    --editor-bg: color-mix(in srgb, var(--bg) 35%, transparent);
+    --surface: color-mix(in srgb, var(--text) 12%, transparent);
+    --surface-hover: color-mix(in srgb, var(--text) 20%, transparent);
+  }
+}

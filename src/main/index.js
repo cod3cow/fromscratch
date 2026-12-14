@@ -1,7 +1,8 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, shell, systemPreferences } from 'electron';
 import { JSONStorage } from 'node-localstorage';
 import { compareVersions } from 'compare-versions';
 import minimist from 'minimist';
@@ -64,7 +65,8 @@ if (!app.requestSingleInstanceLock()) {
 const storage = new JSONStorage(storageLocation);
 const contentFile = path.join(storageLocation, 'content.txt');
 
-const STORAGE_KEYS = new Set(['fontSize', 'lightTheme', 'folds', 'hideUpdateMessage']);
+// Keys the renderer may write. The theme is owned by main (see Appearance below).
+const STORAGE_KEYS = new Set(['fontSize', 'folds', 'hideUpdateMessage']);
 
 const getItem = (key, fallback = null) => {
   try {
@@ -78,14 +80,98 @@ const getItem = (key, fallback = null) => {
 
 const readContent = () => (fs.existsSync(contentFile) ? fs.readFileSync(contentFile, 'utf8') : null);
 
+// --- Appearance ------------------------------------------------------------------------------------
+
+// 'system' follows the OS light/dark setting; 'light'/'dark' are explicit overrides. The renderer
+// styles itself via `prefers-color-scheme`, which Chromium derives from nativeTheme.themeSource.
+const THEMES = ['system', 'light', 'dark'];
+const DARK_BACKGROUND = '#002b36'; // keep in sync with $dark-bg in styles/_variables.scss
+const LIGHT_BACKGROUND = '#eef3f3'; // keep in sync with $light-bg
+
+const loadTheme = () => {
+  const theme = getItem('theme');
+  if (THEMES.includes(theme)) return theme;
+  // Data from upstream 1.4.3 only knows `lightTheme`; its default (dark) becomes "follow the system".
+  return getItem('lightTheme', false) ? 'light' : 'system';
+};
+
+let theme = loadTheme();
+
+const setTheme = next => {
+  theme = next;
+  // Drives prefers-color-scheme, the macOS vibrancy material, traffic lights and native UI.
+  nativeTheme.themeSource = theme;
+  try {
+    storage.setItem('theme', theme);
+    // Keep `lightTheme` meaningful for older FromScratch versions reading the same data.
+    storage.setItem('lightTheme', !nativeTheme.shouldUseDarkColors);
+  } catch (err) {
+    console.error('Could not save theme:', err);
+  }
+  buildMenu();
+};
+
+// Flips what is currently shown. Landing on the system's own appearance switches back to 'system',
+// so toggling twice always returns to following the OS.
+const toggleTheme = () => {
+  const wantDark = !nativeTheme.shouldUseDarkColors;
+  // nativeTheme only reports the OS appearance while themeSource is 'system'. Switching is
+  // synchronous, so nothing is repainted in between.
+  nativeTheme.themeSource = 'system';
+  const systemIsDark = nativeTheme.shouldUseDarkColors;
+  setTheme(wantDark === systemIsDark ? 'system' : wantDark ? 'dark' : 'light');
+};
+
+const windowBackground = () => (nativeTheme.shouldUseDarkColors ? DARK_BACKGROUND : LIGHT_BACKGROUND);
+
+// Accent colour as "#rrggbb", or null when the system does not provide one (the CSS has a fallback).
+let accentColor = null;
+
+const toHex = channels =>
+  `#${channels.map(c => Math.round(Math.min(Math.max(c, 0), 255)).toString(16).padStart(2, '0')).join('')}`;
+
+const readAccentColor = () =>
+  new Promise(resolve => {
+    if (isMac) {
+      const rgba = systemPreferences.getAccentColor(); // "rrggbbaa"
+      resolve(/^[0-9a-f]{6}/i.test(rgba) ? `#${rgba.slice(0, 6).toLowerCase()}` : null);
+      return;
+    }
+    if (process.platform !== 'linux') {
+      resolve(null);
+      return;
+    }
+    // XDG desktop portal (GNOME 47+, KDE Plasma 6): org.freedesktop.appearance accent-color is an
+    // sRGB triple of doubles in [0, 1]; values outside that range mean "not set".
+    execFile(
+      'gdbus',
+      [
+        'call', '--session',
+        '--dest', 'org.freedesktop.portal.Desktop',
+        '--object-path', '/org/freedesktop/portal/desktop',
+        '--method', 'org.freedesktop.portal.Settings.Read',
+        'org.freedesktop.appearance', 'accent-color',
+      ],
+      { timeout: 2000 },
+      (err, stdout) => {
+        const channels = err ? [] : (stdout.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/gi) || []).map(Number);
+        const valid = channels.length >= 3 && channels.slice(0, 3).every(c => c >= 0 && c <= 1);
+        resolve(valid ? toHex(channels.slice(0, 3).map(c => c * 255)) : null);
+      }
+    );
+  });
+
+const refreshAccentColor = async () => {
+  const next = await readAccentColor();
+  if (next !== accentColor) {
+    accentColor = next;
+    dispatch('accent-color', accentColor);
+  }
+};
+
 // --- IPC -------------------------------------------------------------------------------------------
 
 const isFromMainWindow = event => mainWindow && event.sender === mainWindow.webContents;
-
-const applyTheme = lightTheme => {
-  // Drives the macOS vibrancy material, traffic lights and native UI (and GTK on Linux).
-  nativeTheme.themeSource = lightTheme ? 'light' : 'dark';
-};
 
 ipcMain.handle('app:init', event => {
   if (!isFromMainWindow(event)) return null;
@@ -94,7 +180,7 @@ ipcMain.handle('app:init', event => {
     platform: process.platform,
     content: readContent(),
     fontSize: getItem('fontSize', 1),
-    lightTheme: getItem('lightTheme', false),
+    accentColor,
     folds: folds && Array.isArray(folds.folds) ? folds.folds : [],
     hideUpdateMessageFor: (getItem('hideUpdateMessage') || {}).version || null,
   };
@@ -116,7 +202,6 @@ ipcMain.on('storage:set', (event, key, value) => {
   } catch (err) {
     console.error(`Could not save setting "${key}":`, err);
   }
-  if (key === 'lightTheme') applyTheme(Boolean(value));
 });
 
 ipcMain.on('shell:open-releases', event => {
@@ -162,7 +247,7 @@ const handleShortcut = (event, input) => {
   if (mod && !input.alt && (key === '=' || key === '+')) dispatch('increase-font');
   else if (mod && !input.alt && !input.shift && key === '-') dispatch('decrease-font');
   else if (mod && !input.alt && !input.shift && key === '0') dispatch('reset-font');
-  else if (mod && !input.alt && !input.shift && key === 'i') dispatch('toggle-theme');
+  else if (mod && !input.alt && !input.shift && key === 'i') toggleTheme();
   else if (mod && !input.alt && !input.shift && key === 's') dispatch('save');
   else if (mod && !input.alt && !input.shift && key === 'w') app.quit();
   else if (mod && !input.alt && !input.shift && key === 'r' && !isDev) {
@@ -185,8 +270,7 @@ const loadWindowState = () => {
 const createWindow = () => {
   const windowState = loadWindowState();
   const { bounds = {} } = windowState;
-  const lightTheme = getItem('lightTheme', false);
-  applyTheme(lightTheme);
+  nativeTheme.themeSource = theme;
 
   const windowSettings = {
     show: false,
@@ -217,8 +301,7 @@ const createWindow = () => {
   } else {
     Object.assign(windowSettings, {
       icon: path.join(__dirname, '../renderer/icon.png'),
-      backgroundColor: '#002b36',
-      darkTheme: true,
+      backgroundColor: windowBackground(),
     });
   }
 
@@ -343,7 +426,20 @@ const buildMenu = () => {
   const viewMenu = {
     label: 'View',
     submenu: [
-      { label: 'Toggle theme', accelerator: 'CmdOrCtrl+I', click: () => dispatch('toggle-theme') },
+      { label: 'Toggle light/dark', accelerator: 'CmdOrCtrl+I', click: toggleTheme },
+      {
+        label: 'Appearance',
+        submenu: [
+          ['system', 'Follow system'],
+          ['light', 'Light'],
+          ['dark', 'Dark'],
+        ].map(([value, label]) => ({
+          label,
+          type: 'radio',
+          checked: theme === value,
+          click: () => setTheme(value),
+        })),
+      },
       { type: 'separator' },
       { label: 'Increase font size', accelerator: 'CmdOrCtrl+Plus', click: () => dispatch('increase-font') },
       { label: 'Decrease font size', accelerator: 'CmdOrCtrl+-', click: () => dispatch('decrease-font') },
@@ -369,9 +465,22 @@ app.on('second-instance', () => {
 
 app.on('window-all-closed', () => app.quit());
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  accentColor = await readAccentColor();
   buildMenu();
   createWindow();
+
+  nativeTheme.on('updated', () => {
+    // Linux paints this behind the page (e.g. while resizing); macOS stays transparent for vibrancy.
+    if (mainWindow && !isMac) mainWindow.setBackgroundColor(windowBackground());
+  });
+  if (isMac) {
+    systemPreferences.subscribeNotification('AppleColorPreferencesChangedNotification', refreshAccentColor);
+  } else {
+    // The portal has a change signal, but listening would need a long-running D-Bus client.
+    // Accent colours are changed in another app, so re-reading on focus catches every change.
+    app.on('browser-window-focus', refreshAccentColor);
+  }
 
   if (isSmokeTest) {
     setTimeout(() => {

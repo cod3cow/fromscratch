@@ -63,13 +63,25 @@ vibrancy behind it.
   `FromScratch.jsx`.
 - **macOS window:** `titleBarStyle: 'hidden'`, `vibrancy: 'under-window'`, transparent background.
   Light/dark is applied via `nativeTheme.themeSource` (drives vibrancy material and traffic lights);
-  the editor's light theme itself is still the original CSS invert filter.
+  the renderer follows via `prefers-color-scheme` (no JS involved).
+- **Theming:** main owns the theme (`theme`: `system` | `light` | `dark`, default `system`) and sets
+  `nativeTheme.themeSource`; Cmd/Ctrl+I flips the shown appearance and lands on `system` when that
+  matches the OS. Colours are CSS custom properties in `styles/_variables.scss` (light + dark set,
+  derived tones via `color-mix`, translucent so they work over vibrancy). The system accent colour
+  (macOS `systemPreferences.getAccentColor()`, Linux XDG portal `org.freedesktop.appearance
+  accent-color` via `gdbus`, re-read on window focus) is sent to the renderer and set as `--accent`
+  (cursor, selection, search). Terminal colour schemes were considered and rejected: they belong to
+  each terminal app, there is no system API for them.
+- **Text inset:** `--text-inset` (`clamp(1.5em, 5vw, 3.5em)`) is shared by lines, fold gutter and
+  search bar. The line padding rule needs `pre.CodeMirror-line` to beat CodeMirror's own
+  `padding: 0 4px`.
 - **Linux window:** normal frame. `titleBarStyle: 'hidden'` must stay macOS-only – on Linux it creates
   a frameless, unmovable window.
 - **Data compatibility:** notes in `~/.fromscratch/content.txt`, settings as node-localstorage
   `JSONStorage` files next to it (`fontSize`, `lightTheme`, `folds`, `windowstate`,
-  `hideUpdateMessage`). This is identical to upstream 1.4.3 – keep it that way. `--portable [dir]`
-  still works.
+  `hideUpdateMessage`), identical to upstream 1.4.3 – keep it that way. Added since: `theme`; without
+  it, `lightTheme: true` maps to `light`, anything else to `system`. `lightTheme` is still written
+  (resolved appearance) for older versions. `--portable [dir]` still works.
 - **Single instance per data location:** `requestSingleInstanceLock()` is scoped to the `userData`
   directory, so it is taken *after* `getDataLocation()`. Portable instances and `npm run dev`
   (userData `FromScratch-dev`) therefore run next to an installed FromScratch, and the smoke test works
@@ -154,7 +166,8 @@ Done and verified:
 - AppImage + deb build; installed .deb launches
 
 Open:
-- Test on a real Linux desktop, including Wayland and the AppArmor sandbox note above
+- Test on a real Linux desktop, including Wayland, the AppArmor sandbox note above, and that
+  light/dark and the accent colour follow GNOME/KDE settings (portal path not yet verified)
 - CI signing secrets (optional; see Releasing)
 - `.deb` maintainer field (`electron-builder.config.cjs` → `linux.maintainer`) still names the upstream
   author
