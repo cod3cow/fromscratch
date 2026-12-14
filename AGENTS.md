@@ -99,21 +99,33 @@ vibrancy behind it.
 ## Releasing
 
 1. Bump the version: `npm version patch --no-git-tag-version` (or minor/major), commit.
-2. Tag and push: `git tag vX.Y.Z && git push fork master --follow-tags`.
+2. Tag and push: `git tag -s vX.Y.Z -m "FromScratch X.Y.Z" && git push fork master --follow-tags`.
+   The tag must be annotated: `--follow-tags` skips lightweight tags, and with `tag.gpgsign = true`
+   (as on the maintainer's Mac) a plain `git tag vX.Y.Z` fails with "no tag message?". Use `-a`
+   instead of `-s` where no signing key is set up.
 3. `release.yml` verifies tag == package.json version, runs lint + smoke tests, builds both
    platforms and creates a **draft** release with all files. If the macOS job fails or never gets a
    runner (GitHub's Apple Silicon runners had capacity problems on 2026-11-30: jobs were cancelled
    after 15 min with "not acquired by Runner"), the draft is still created with the Linux files and a
    warning; add the macOS files with `npm run release-macos` on a Mac.
-4. macOS signing in CI (release.yml only – ci.yml always builds ad-hoc) needs the secrets `MAC_CERTIFICATE_P12_BASE64`, `MAC_CERTIFICATE_PASSWORD`,
-   `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. As of 2026-11-30 only `APPLE_TEAM_ID` is
-   set, so the CI macOS build is **ad-hoc signed** and the draft says so. Then, on a Mac:
-   `CSC_NAME="<Name> (<TEAMID>)" npm run release-macos` replaces the macOS files with a notarized build.
+4. **macOS build – the standard path is local:** on the Mac, run `npm run release-macos`. It builds,
+   signs (default identity `Alexander Schmidt (46G968G89X)`, override with `CSC_NAME`), notarizes via
+   the `fromscratch` keychain profile, verifies with Gatekeeper, uploads DMG + ZIP to the draft and
+   removes the "macOS build missing" warning from the notes. It adds `--use-system-ca` to
+   `NODE_OPTIONS` itself (corporate TLS proxy) and strips a `Developer ID Application: ` prefix from
+   `CSC_NAME` (electron-builder rejects it). Takes ~5 min, notarization included.
+   CI signing/notarization (release.yml only – ci.yml always builds ad-hoc) uses the secrets
+   `MAC_CERTIFICATE_P12_BASE64`, `MAC_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`,
+   `APPLE_TEAM_ID`. All five are set and **signing works in CI**, but notarization fails with
+   `HTTP 401 Invalid credentials` (seen with v1.6.0, 2026-12-14): the app-specific password is no
+   longer valid. Fixing it was deliberately skipped, so the macOS release job is expected to fail
+   until a new app-specific password is stored (test it first with `xcrun notarytool history
+   --apple-id … --team-id 46G968G89X --password …`, then `gh secret set APPLE_APP_SPECIFIC_PASSWORD`).
 5. Review the draft on GitHub and publish it.
 
-From Linux you can do steps 1–3 and 5; step 4 (notarized macOS build) needs a Mac or the CI secrets.
-With all five secrets set, the release workflow signs and notarizes on the GitHub macOS runner, so a
-release can be done entirely from Linux. The secrets can be set from any machine with
+From Linux you can do steps 1–3 and 5; step 4 (notarized macOS build) needs a Mac, or valid CI
+secrets – then the release workflow signs and notarizes on the GitHub macOS runner and a release can
+be done entirely from Linux. The secrets can be set from any machine with
 `gh secret set <NAME> --repo cod3cow/fromscratch`; only exporting the certificate (.p12, including its
 private key) has to happen where the key lives – it was created in the login keychain of the Mac used in
 2026-11. If that key is lost, create a new Developer ID certificate (a CSR can also be made with
@@ -171,14 +183,15 @@ Done and verified:
 - AppImage + deb build; installed .deb launches
 - **v1.5.0 released** (2026-11-30): Linux packages from the release workflow, macOS DMG/ZIP built and
   notarized locally (GitHub had no macOS runner); all five signing secrets are set in the repository
+- **v1.6.0** (2026-12-14): system theme + accent colour; macOS built locally with
+  `npm run release-macos` because CI notarization failed with HTTP 401
 
 Open:
 - Test on a real Linux desktop, including Wayland, the AppArmor sandbox note above, and that
   light/dark and the accent colour follow GNOME/KDE settings (portal path not yet verified)
-- CI signing secrets (optional; see Releasing)
+- CI notarization: `APPLE_APP_SPECIFIC_PASSWORD` is invalid (HTTP 401); deliberately not fixed, local
+  `npm run release-macos` is the standard path (see Releasing, step 4)
 - `.deb` maintainer field (`electron-builder.config.cjs` → `linux.maintainer`) still names the upstream
   author
 - macOS 27 marks `hdiutil attach/detach` as deprecated (in favour of `diskutil image`); electron-builder's
   DMG step uses hdiutil, so DMG builds may break on a future macOS until electron-builder adapts
-- A release where the macOS build is signed and notarized by CI (secrets are set, but GitHub had no
-  Apple Silicon runner for v1.5.0)

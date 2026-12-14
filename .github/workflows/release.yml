@@ -1,7 +1,8 @@
 name: Release
 
 # Push a tag that matches package.json, e.g.:
-#   npm version patch --no-git-tag-version && git commit -am "Release 1.5.1" && git tag v1.5.1 && git push --follow-tags
+#   npm version patch --no-git-tag-version && git commit -am "Release 1.5.1"
+#   git tag -s v1.5.1 -m "FromScratch 1.5.1" && git push fork master --follow-tags   (annotated tag required)
 # This builds macOS (Apple Silicon) and Linux packages and creates a *draft* GitHub release.
 # If the macOS job fails or GitHub has no macOS runner available (it happens), the draft is still
 # created with the Linux files; add the macOS files with `npm run release-macos` on a Mac. The same
