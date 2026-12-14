@@ -58,6 +58,7 @@ fs.mkdirSync(storageLocation, { recursive: true });
 // The lock is scoped to the userData directory, so it must be taken after getDataLocation(): one
 // instance per data location, and portable/dev instances can run next to an installed FromScratch.
 if (!app.requestSingleInstanceLock()) {
+  console.log(`FromScratch is already running for ${storageLocation}; focusing that window instead.`);
   app.quit();
   process.exit(0);
 }
