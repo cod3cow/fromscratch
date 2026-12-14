@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dependencies:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # CodeMirror 6 is a rewrite, not an upgrade (see AGENTS.md).
+      - dependency-name: codemirror
+        update-types: [version-update:semver-major]
+      # ESLint 10 waits for eslint-plugin-react to support it.
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      - dependency-name: '@eslint/js'
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

@@ -18,11 +18,12 @@ FromScratch is a little app that you can use as a quick note taking or todo app.
 * Portable mode support
 * Free
 
-> **About this fork:** FromScratch was created by [Kilian Valkhof](https://kilianvalkhof.com)
+> **History:** FromScratch was created by [Kilian Valkhof](https://kilianvalkhof.com)
 > ([kilian/fromscratch](https://github.com/kilian/fromscratch)); its last release was 1.4.3 in 2019.
-> This fork brings it up to date for current and future versions of macOS and for Linux: a current
-> Electron, a native Apple Silicon build that is signed and notarized, and a hardened security model.
-> Your notes and settings from the original version carry over unchanged.
+> This continuation, maintained by Alexander Schmidt, brings it up to date for current and future
+> versions of macOS and for Linux: a current Electron, a native Apple Silicon build that is signed and
+> notarized, and a hardened security model. Your notes and settings from the original version carry
+> over unchanged.
 
 ## Download
 
@@ -119,7 +120,7 @@ Yes, see **portable mode** above.
 
 ## Development
 
-Requires Node.js 22.12 or newer (Node 24 LTS recommended).
+Requires Node.js 22.12 or newer (Node 26 LTS recommended).
 
 ```sh
 git clone https://github.com/cod3cow/fromscratch.git
@@ -127,7 +128,7 @@ cd fromscratch && npm install
 
 npm start                 # build and run
 npm run dev               # rebuild on change, reload window, separate data in ~/.fromscratch/dev
-npm run lint
+npm run lint              # ESLint + Prettier check (npm run format fixes formatting)
 npm run smoke-test        # starts the real app with a throwaway data directory
                           # (headless Linux: xvfb-run -a npm run smoke-test)
 
@@ -145,6 +146,10 @@ a Mac.
 
 [`AGENTS.md`](AGENTS.md) documents the architecture, the decisions behind it, signing and notarization,
 the release process and known pitfalls – read it before making larger changes.
+
+## Contributing
+
+Bugs and ideas are welcome as [issues](https://github.com/cod3cow/fromscratch/issues).
 
 ## Credits
 
