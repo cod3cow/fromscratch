@@ -7,7 +7,7 @@ export default [
   { ignores: ['dist/', 'release/', 'node_modules/'] },
   js.configs.recommended,
   {
-    files: ['src/main/**/*.js', 'src/preload/**/*.js', 'scripts/**/*.mjs', '*.mjs'],
+    files: ['src/main/**/*.js', 'src/preload/**/*.js', 'scripts/**/*.mjs', 'shared/**/*.mjs', '*.mjs'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: globals.node },
   },
   {

@@ -15,8 +15,8 @@ modernized in 2026 to run on current and future macOS versions and on Linux.
   upstream is inactive since 2019. Maintainer: Alexander Schmidt <alexander@schmidt.eco> (package.json `author`, deb
   `maintainer`); Kilian Valkhof stays credited as `contributors`, in LICENSE and in the README.
 - Bundle identifier: `eco.schmidt.FromScratch`
-- Supported: macOS 12+ on **Apple Silicon only**, 64-bit Linux (x86_64). **Windows is not supported**
-  and should not be re-added.
+- Supported: macOS 13+ (Electron 45 minimum, `LSMinimumSystemVersion 13.0`) on **Apple Silicon
+  only**, 64-bit Linux (x86_64). **Windows is not supported** and should not be re-added.
 
 ## Layout
 
@@ -183,6 +183,19 @@ private key) has to happen where the key lives – it was created in the login k
   electron-builder; don't.
 - **ESLint 10** is out but `eslint-plugin-react` 7.37 only declares support up to ESLint 9; stay on 9
   until it does. Prettier formats code only – Markdown is hand-wrapped and listed in `.prettierignore`.
+
+## 2.0: native rewrite (in progress, branch `native`)
+
+Decided 2026-12-15: FromScratch 2.0 replaces Electron with two native apps, built in parallel –
+macOS in Swift/AppKit (`macos/`), Linux in Vala with GTK4, libadwaita and GtkSourceView 5
+(`linux/`, Flatpak first), no third-party libraries. Reason: Electron is ~99 % of the 258 MB app and
+of the ~420 MB RAM it uses.
+
+- `shared/SPEC.md` is the single source of truth for both apps (all decisions approved 2026-12-15).
+- `shared/fixtures/`: data directories in the 1.x format and `cases.json` with logic test cases that
+  both native test suites use. `node shared/fixtures/verify-against-1x.mjs` checks the cases against
+  the 1.6.0 code (needs this Electron tree; remove it together with the Electron sources).
+- The Electron sources stay on `master` until both native apps reach feature parity.
 
 ## Status (2026-12-14)
 
