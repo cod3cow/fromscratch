@@ -13,13 +13,13 @@ final class NoteStore {
   }
 
   private let content: URL
-  private let folds: URL
+  private let directory: URL
   private let lockDescriptor: Int32
 
   init(directory: URL) throws {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    self.directory = directory
     content = directory.appendingPathComponent("content.txt")
-    folds = directory.appendingPathComponent("folds")
 
     let lock = directory.appendingPathComponent(".lock")
     let descriptor = open(lock.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
@@ -61,23 +61,60 @@ final class NoteStore {
   }
 
   func loadFolds() -> [FoldPosition] {
-    do {
-      let saved = try JSONDecoder().decode(SavedFolds.self, from: Data(contentsOf: folds))
-      return saved.folds.compactMap {
-        guard $0.count == 2, $0[0] >= 0, $0[1] >= 0 else { return nil }
-        return FoldPosition(line: $0[0], column: $0[1])
-      }
-    } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-      return []
-    } catch {
-      fputs("Could not read folds: \(error.localizedDescription)\n", stderr)
-      return []
+    guard let saved = readSetting("folds", as: SavedFolds.self) else { return [] }
+    return saved.folds.compactMap {
+      guard $0.count == 2, $0[0] >= 0, $0[1] >= 0 else { return nil }
+      return FoldPosition(line: $0[0], column: $0[1])
     }
   }
 
   func saveFolds(_ positions: [FoldPosition]) throws {
-    let saved = SavedFolds(folds: positions.map { [$0.line, $0.column] })
-    try write(JSONEncoder().encode(saved), to: folds)
+    try writeSetting("folds", SavedFolds(folds: positions.map { [$0.line, $0.column] }))
+  }
+
+  func loadFontScale() -> Double {
+    FontScale.normalized(readSetting("fontSize", as: Double.self) ?? 1)
+  }
+
+  func loadTheme() -> Theme {
+    if let theme = readSetting("theme", as: Theme.self) { return theme }
+    let path = directory.appendingPathComponent("theme").path
+    return !FileManager.default.fileExists(atPath: path) && readSetting("lightTheme", as: Bool.self) == true
+      ? .light : .system
+  }
+
+  func loadWindowState() -> WindowState? {
+    guard let state = readSetting("windowstate", as: WindowState.self) else { return nil }
+    guard state.valid else {
+      fputs("Could not read windowstate: expected a positive window size.\n", stderr)
+      return nil
+    }
+    return state
+  }
+
+  func saveFontScale(_ value: Double) throws { try writeSetting("fontSize", value) }
+
+  func saveAppearance(_ theme: Theme, light: Bool) throws {
+    try writeSetting("theme", theme)
+    try writeSetting("lightTheme", light)
+  }
+
+  func saveWindowState(_ state: WindowState) throws { try writeSetting("windowstate", state) }
+
+  private func readSetting<T: Decodable>(_ name: String, as type: T.Type) -> T? {
+    do {
+      let file = directory.appendingPathComponent(name)
+      return try JSONDecoder().decode(type, from: Data(contentsOf: file))
+    } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+      return nil
+    } catch {
+      fputs("Could not read \(name): \(error.localizedDescription)\n", stderr)
+      return nil
+    }
+  }
+
+  private func writeSetting<T: Encodable>(_ name: String, _ value: T) throws {
+    try write(JSONEncoder().encode(value), to: directory.appendingPathComponent(name))
   }
 
   private struct SavedFolds: Codable {

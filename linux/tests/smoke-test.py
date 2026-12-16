@@ -37,7 +37,7 @@ def launch(binary, directory):
       timeout=10,
     ).splitlines()[0]
     keys("windowfocus", "--sync", window)
-    yield
+    yield window
     keys("key", "ctrl+w")
     assert app.wait(timeout=10) == 0
   finally:
@@ -49,6 +49,13 @@ def launch(binary, directory):
 def append(text):
   keys("key", "ctrl+End")
   keys("type", "--delay", "0", text)
+
+
+def geometry(window):
+  result = subprocess.check_output(
+    ["xdotool", "getwindowgeometry", "--shell", window], text=True, timeout=5,
+  )
+  return {key.lower(): int(value) for key, value in (line.split("=") for line in result.splitlines())}
 
 
 def main():
@@ -175,6 +182,59 @@ def main():
       expect_note("\t\tchild\n\t\tentered\n\tlast")
       keys("key", "ctrl+a", "shift+Tab")
       expect_note("\tchild\n\tentered\nlast")
+
+    settings = Path(temporary) / "settings"
+    shutil.copytree(shared / "fixtures" / "data" / "v1.4.3-light", settings)
+    saved_note = (settings / "content.txt").read_bytes()
+
+    def setting(name):
+      path = settings / name
+      return json.loads(path.read_text()) if path.exists() else None
+
+    target = {"x": 100, "y": 90, "width": 640, "height": 480}
+    with launch(binary, settings) as window:
+      def legacy_window_restored():
+        actual = geometry(window)
+        return (actual["x"], actual["y"], actual["width"], actual["height"]) == (120, 80, 600, 500)
+      wait_until(legacy_window_restored)
+      keys("key", "ctrl+equal")
+      def larger_font_saved():
+        return setting("fontSize") == 1.3
+      wait_until(larger_font_saved)
+
+      keys("key", "ctrl+i")
+      def dark_theme_saved():
+        return setting("theme") == "dark" and setting("lightTheme") is False
+      wait_until(dark_theme_saved)
+      keys("key", "ctrl+i")
+      def system_theme_saved():
+        return setting("theme") == "system" and setting("lightTheme") is True
+      wait_until(system_theme_saved)
+
+      keys("windowsize", window, "640", "480")
+      keys("windowmove", window, "100", "90")
+      def new_bounds_saved():
+        return setting("windowstate")["bounds"] == target
+      wait_until(new_bounds_saved)
+
+    with launch(binary, settings) as window:
+      def new_bounds_restored():
+        actual = geometry(window)
+        return all(actual[key] == value for key, value in target.items())
+      wait_until(new_bounds_restored)
+      keys("key", "ctrl+0")
+      def default_font_saved():
+        return setting("fontSize") == 1.0
+      wait_until(default_font_saved)
+    assert (settings / "content.txt").read_bytes() == saved_note
+
+    blocked_setting = Path(temporary) / "blocked-setting"
+    blocked_setting.mkdir()
+    (blocked_setting / "fontSize.tmp").mkdir()
+    with launch(binary, blocked_setting):
+      keys("key", "ctrl+equal")
+    assert (blocked_setting / "windowstate").is_file()
+    assert not (blocked_setting / "content.txt").exists()
 
   print("Linux editor smoke test passed.")
 

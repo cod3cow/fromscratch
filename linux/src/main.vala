@@ -23,6 +23,8 @@ class FromScratch : Adw.Application {
 
   protected override void startup () {
     base.startup ();
+    if (!register_bundled_font ())
+      stderr.printf ("Could not load Fira Code. Using the system monospace font.\n");
     var close = new SimpleAction ("close", null);
     close.activate.connect (() => active_window?.close ());
     add_action (close);

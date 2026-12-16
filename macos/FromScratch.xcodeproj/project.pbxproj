@@ -27,6 +27,13 @@
 		000000000000000000000038 /* Tests JumpToLine.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000036 /* JumpToLine.swift */; };
 		00000000000000000000003A /* App LineEditing.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000039 /* LineEditing.swift */; };
 		00000000000000000000003B /* Tests LineEditing.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000039 /* LineEditing.swift */; };
+		00000000000000000000003D /* App Preferences.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003C /* Preferences.swift */; };
+		00000000000000000000003E /* Tests Preferences.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003C /* Preferences.swift */; };
+		000000000000000000000040 /* App WindowPlacement.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003F /* WindowPlacement.swift */; };
+		000000000000000000000041 /* Tests WindowPlacement.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003F /* WindowPlacement.swift */; };
+		000000000000000000000043 /* App FiraCode-Retina.otf */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* FiraCode-Retina.otf */; };
+		000000000000000000000044 /* Tests FiraCode-Retina.otf */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* FiraCode-Retina.otf */; };
+		000000000000000000000046 /* App OFL.txt */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* OFL.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,6 +53,10 @@
 		000000000000000000000034 /* cases.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = cases.json; path = ../shared/fixtures/cases.json; sourceTree = "<group>"; };
 		000000000000000000000036 /* JumpToLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumpToLine.swift; sourceTree = "<group>"; };
 		000000000000000000000039 /* LineEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineEditing.swift; sourceTree = "<group>"; };
+		00000000000000000000003C /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Preferences.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		00000000000000000000003F /* WindowPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WindowPlacement.swift; path = WindowPlacement.swift; sourceTree = "<group>"; };
+		000000000000000000000042 /* FiraCode-Retina.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = FiraCode-Retina.otf; path = ../shared/fonts/FiraCode-Retina.otf; sourceTree = "<group>"; };
+		000000000000000000000045 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = OFL.txt; path = ../shared/fonts/OFL.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -73,6 +84,8 @@
 				000000000000000000000013 /* Test Sources */,
 				000000000000000000000006 /* welcome.txt */,
 				000000000000000000000034 /* cases.json */,
+				000000000000000000000042 /* FiraCode-Retina.otf */,
+				000000000000000000000045 /* OFL.txt */,
 				000000000000000000000007 /* data */,
 				000000000000000000000014 /* Products */,
 			);
@@ -89,6 +102,8 @@
 				00000000000000000000002F /* FoldingTextView.swift */,
 				000000000000000000000036 /* JumpToLine.swift */,
 				000000000000000000000039 /* LineEditing.swift */,
+				00000000000000000000003C /* Preferences.swift */,
+				00000000000000000000003F /* WindowPlacement.swift */,
 			);
 			path = FromScratch;
 			sourceTree = "<group>";
@@ -172,6 +187,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				00000000000000000000000E /* App welcome.txt */,
+				000000000000000000000043 /* App FiraCode-Retina.otf */,
+				000000000000000000000046 /* App OFL.txt */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,6 +198,7 @@
 			files = (
 				000000000000000000000011 /* Tests data */,
 				000000000000000000000035 /* Tests cases.json */,
+				000000000000000000000044 /* Tests FiraCode-Retina.otf */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -199,6 +217,8 @@
 				000000000000000000000030 /* App FoldingTextView.swift */,
 				000000000000000000000037 /* App JumpToLine.swift */,
 				00000000000000000000003A /* App LineEditing.swift */,
+				00000000000000000000003D /* App Preferences.swift */,
+				000000000000000000000040 /* App WindowPlacement.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -215,6 +235,8 @@
 				000000000000000000000031 /* Tests FoldingTextView.swift */,
 				000000000000000000000038 /* Tests JumpToLine.swift */,
 				00000000000000000000003B /* Tests LineEditing.swift */,
+				00000000000000000000003E /* Tests Preferences.swift */,
+				000000000000000000000041 /* Tests WindowPlacement.swift */,
 				000000000000000000000033 /* Tests FoldingTests.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

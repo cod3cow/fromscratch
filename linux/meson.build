@@ -10,25 +10,39 @@ adwaita = dependency('libadwaita-1', version: '>= 1.6')
 gtksourceview = dependency('gtksourceview-5')
 json = dependency('json-glib-1.0')
 math = meson.get_compiler('c').find_library('m')
+fontconfig = dependency('fontconfig')
+pangocairo = dependency('pangocairo')
+gtk_x11 = dependency('gtk4-x11', required: false)
+x11 = dependency('x11', required: false)
+platform_deps = [fontconfig, pangocairo]
+if gtk_x11.found() and x11.found()
+  platform_deps += [gtk_x11, x11]
+endif
 
 config = configuration_data()
 config.set_quoted('FROMSCRATCH_VERSION', meson.project_version())
 config.set10('FROMSCRATCH_DEV', get_option('buildtype') == 'debug')
+config.set10('FROMSCRATCH_X11', gtk_x11.found() and x11.found())
 configure_file(output: 'config.h', configuration: config)
 
 resources = gnome.compile_resources('fromscratch-resources', 'resources.gresource.xml',
   source_dir: '../shared',
   c_name: 'fromscratch')
 
-note_store = files('src/note-store.vala', 'src/fold-document.vala')
+note_store = files('src/note-store.vala', 'src/fold-document.vala', 'src/preferences.vala')
 navigation = files('src/jump-to-line.vala', 'src/note-search.vala')
 line_editing = files('src/line-editing.vala')
+platform = static_library('fromscratch-platform', 'src/platform.c',
+  dependencies: [gtk] + platform_deps)
 
 executable('fromscratch',
   ['src/main.vala', 'src/editor.vala', 'src/editor-search.vala', 'src/autosave.vala',
-   'src/folding-view.vala', navigation, line_editing, note_store, resources],
+   'src/folding-view.vala', 'src/window-placement.vala', 'src/platform.vala',
+   navigation, line_editing, note_store, resources],
   vala_args: ['--pkg=posix'],
+  include_directories: include_directories('src'),
   dependencies: [gio, gtk, adwaita, gtksourceview, json, math],
+  link_with: platform,
   install: true)
 
 note_store_test = executable('note-store-test',

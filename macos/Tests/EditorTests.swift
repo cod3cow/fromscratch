@@ -3,6 +3,83 @@ import XCTest
 
 final class EditorTests: XCTestCase {
   @MainActor
+  func testUnwritableFontSettingDoesNotBlockOtherSettingsOrClose() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try NoteStore(directory: directory)
+    try FileManager.default.createDirectory(at: directory.appendingPathComponent("fontSize.tmp"),
+      withIntermediateDirectories: false)
+    var reported: Error?
+    let autosave = Autosave(store: store, readNote: { "Welcome" }, readFolds: { [] }, showError: { reported = $0 })
+    let state = WindowState(bounds: .init(x: 30, y: 40, width: 600, height: 500), isMaximized: false)
+    autosave.fontChanged(1.3)
+    autosave.windowChanged(state)
+    let flushed = expectation(description: "The other settings still flush on close")
+    autosave.flush { success in
+      XCTAssertTrue(success)
+      flushed.fulfill()
+    }
+    await fulfillment(of: [flushed], timeout: 5)
+    XCTAssertNotNil(reported)
+    XCTAssertEqual(store.loadWindowState(), state)
+    XCTAssertNil(try store.load())
+  }
+
+  @MainActor
+  func testEditorRestoresAndSavesPreferencesWithoutCreatingANote() async throws {
+    let app = NSApplication.shared
+    let oldAppearance = app.appearance
+    let oldMenu = app.mainMenu
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try NoteStore(directory: directory)
+    try store.saveFontScale(1.2)
+    try store.saveAppearance(.light, light: true)
+    let frame = WindowState(bounds: .init(x: 120, y: 80, width: 600, height: 500), isMaximized: false)
+    try store.saveWindowState(frame)
+    let editor = Editor(store: store, initialNote: "Welcome")
+    defer {
+      editor.window.orderOut(nil)
+      app.mainMenu = oldMenu
+      app.appearance = oldAppearance
+    }
+    let view = try XCTUnwrap(editor.window.initialFirstResponder as? NSTextView)
+    XCTAssertEqual(view.font?.fontName, "FiraCode-Retina")
+    XCTAssertEqual(view.font?.pointSize ?? 0, 19.2, accuracy: 0.01)
+    XCTAssertEqual(app.appearance?.name, .aqua)
+    XCTAssertEqual(editor.window.frame.width, 600)
+    XCTAssertEqual(editor.window.frame.height, 500)
+
+    editor.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+    let viewMenu = try XCTUnwrap(app.mainMenu?.items.compactMap(\.submenu).first { $0.title == "View" })
+    let appearances = try XCTUnwrap(viewMenu.item(withTitle: "Appearance")?.submenu)
+    XCTAssertEqual(appearances.item(withTitle: "Light")?.state, .on)
+    for item in [viewMenu.item(withTitle: "Increase Font Size"), appearances.item(withTitle: "Dark")] {
+      let item = try XCTUnwrap(item)
+      XCTAssertTrue(app.sendAction(try XCTUnwrap(item.action), to: item.target, from: item))
+    }
+    XCTAssertEqual(app.appearance?.name, .darkAqua)
+    XCTAssertEqual(appearances.item(withTitle: "Dark")?.state, .on)
+    var resized = editor.window.frame
+    resized.size = NSSize(width: 620, height: 520)
+    editor.window.setFrame(resized, display: false)
+    editor.windowDidResize(Notification(name: NSWindow.didResizeNotification, object: editor.window))
+
+    let deadline = ContinuousClock.now + .seconds(5)
+    while ContinuousClock.now < deadline {
+      if store.loadFontScale() == 1.3 && store.loadTheme() == .dark &&
+          store.loadWindowState()?.bounds.width == 620 { break }
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertEqual(store.loadFontScale(), 1.3)
+    XCTAssertEqual(store.loadTheme(), .dark)
+    let light = try Data(contentsOf: directory.appendingPathComponent("lightTheme"))
+    XCTAssertEqual(try JSONDecoder().decode(Bool.self, from: light), false)
+    XCTAssertEqual(store.loadWindowState()?.bounds.height, 520)
+    XCTAssertNil(try store.load())
+  }
+
+  @MainActor
   func testCommandArrowOnlyMovesLinesWhenTheNoteHasFocus() throws {
     _ = NSApplication.shared
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 200),

@@ -23,7 +23,8 @@ modernized in 2026 to run on current and future macOS versions and on Linux.
 ```
 src/main/index.js        Electron main process: window, menu, shortcuts, storage, IPC, update check
 src/preload/index.js     contextBridge API exposed to the renderer as window.fromscratch
-src/renderer/            React UI (index.jsx, components/), Sass styles, Fira Code fonts, index.html
+src/renderer/            React UI (index.jsx, components/), Sass styles, index.html
+shared/fonts/            Fira Code Regular and Retina plus the SIL Open Font License
 scripts/build.mjs        esbuild bundler (main, preload, renderer + Sass plugin) -> dist/
 scripts/smoke-test.mjs   launches the built app with a throwaway data dir, waits for the editor
 scripts/release-macos.sh local signed + notarized macOS build, uploaded to the GitHub release
@@ -199,8 +200,8 @@ of the ~420 MB RAM it uses.
 
 The first milestone has a native scratchpad on each platform. Both load 1.x `content.txt`, debounce
 edits for 300 ms, save atomically on a background thread and flush on close, quit or loss of focus.
-Missing content shows the shared English welcome text, which is saved only after an edit. The other
-1.x settings are preserved on disk. Both editors now restore and save indentation folds and can
+Missing content shows the shared English welcome text, which is saved only after an edit. Both
+editors restore and save indentation folds and can
 reveal folded search matches. macOS uses the native find bar. Linux supports plain-text and regex
 search with all matches highlighted, scrollbar marks, confirmation for individual replacements and
 Replace All. Regex replacement uses 1.x's `$0` through `$9` syntax. Replace All is one undo step.
@@ -211,6 +212,14 @@ In the note editor, Cmd (macOS) or Ctrl (Linux) with L or / toggles checkboxes, 
 lines, and D deletes lines. Checkbox and line commands are single undo steps and include selected
 folded text. Enter copies indentation. Tab inserts a tab or indents selected lines, while Shift+Tab
 unindents by one four-column stop. macOS uses Cmd+Home/End for document navigation.
+
+Both editors read and write the 1.x `fontSize`, `windowstate`, `theme` and `lightTheme` files. The
+font controls use Cmd/Ctrl+=, +, − and 0. Cmd/Ctrl+I toggles the displayed appearance, and View →
+Appearance picks System, Light or Dark. Fira Code Retina on macOS and Regular on Linux are
+registered for the app process. Window writes have a 250 ms debounce and keep normal bounds when
+maximized or fullscreen. AppKit converts Electron's top-left coordinates. Linux restores
+positions through X11 when available, sampling position every 200 ms. Wayland keeps the saved
+x/y values and uses GTK's restorable window size, without compositor decoration extents.
 
 Run from the repository root:
 
@@ -228,8 +237,9 @@ linux/build/fromscratch --portable /tmp/fromscratch-linux
 
 Debug builds use `~/.fromscratch/dev` by default. Xcode Release and Meson `--buildtype=release`
 use `~/.fromscratch`. Use separate portable directories when testing side by side with 1.x.
-The Linux build also needs JSON-GLib for the fold settings. The Linux smoke test needs Python 3,
-Xvfb, xdotool and a D-Bus session.
+The Linux build also needs JSON-GLib, Fontconfig and PangoCairo. X11 positioning is enabled when
+`gtk4-x11` and `x11` are available at build time. The Linux smoke test needs Python 3, Xvfb,
+xdotool and a D-Bus session.
 
 The folding probes and run commands are in `prototype/folding:shared/folding-prototype.md`.
 AppKit uses TextKit 1 null glyphs and retains the full `NSTextStorage` for native Copy and Find.

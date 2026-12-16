@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 
 final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextViewDelegate {
   let window: NSWindow
@@ -6,6 +7,23 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   private let warning = NSTextField(wrappingLabelWithString: "")
   private var autosave: Autosave!
   private var quitting = false
+  private var theme: Theme = .system
+  private var fontScale = 1.0
+  private var appearanceObservation: NSKeyValueObservation?
+  private var resolvingAppearance = false
+  private var lastDark: Bool?
+  private var themeItems: [Theme: NSMenuItem] = [:]
+  private var windowState: WindowState!
+  private var trackWindow = false
+  private var inFullscreen = false
+
+  private static let registeredFont: Bool = {
+    guard let file = Bundle(for: Editor.self).url(forResource: "FiraCode-Retina", withExtension: "otf") else {
+      return false
+    }
+    return CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+      || NSFont(name: "FiraCode-Retina", size: 16) != nil
+  }()
 
   init(store: NoteStore, initialNote: String) {
     window = NSWindow(
@@ -18,6 +36,9 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     window.isReleasedWhenClosed = false
     window.contentMinSize = NSSize(width: 300, height: 200)
     window.center()
+    let savedWindow = store.loadWindowState()
+    if let savedWindow { WindowPlacement.restore(savedWindow, on: window) }
+    windowState = WindowState(bounds: WindowPlacement.bounds(of: window), isMaximized: savedWindow?.isMaximized ?? false)
     window.delegate = self
 
     let scrollView = NSScrollView()
@@ -40,12 +61,9 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     textView.isHorizontallyResizable = false
     textView.isVerticallyResizable = true
     textView.autoresizingMask = [.width]
-    textView.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
-    let tabs = NSMutableParagraphStyle()
-    tabs.tabStops = []
-    tabs.defaultTabInterval = 4 * (textView.font?.maximumAdvancement.width ?? 8)
-    textView.defaultParagraphStyle = tabs
     textView.string = initialNote
+    applyFont(store.loadFontScale())
+    textView.insertionPointColor = .controlAccentColor
     textView.restoreFolds(store.loadFolds())
     textView.delegate = self
     scrollView.documentView = textView
@@ -70,11 +88,17 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
       self?.showSaveError($0)
     })
     textView.foldsDidChange = { [weak self] in self?.autosave.foldsChanged() }
+    applyTheme(store.loadTheme(), save: false)
+    appearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+      self?.resolvedAppearanceDidChange()
+    }
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     installMenu()
     window.makeKeyAndOrderFront(nil)
+    if windowState.isMaximized { window.zoom(nil) }
+    trackWindow = true
     if #available(macOS 14, *) {
       NSApp.activate()
     } else {
@@ -98,6 +122,15 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     if !quitting { autosave.flush() }
   }
 
+  func windowDidMove(_ notification: Notification) { saveWindow() }
+  func windowDidResize(_ notification: Notification) { saveWindow() }
+  func windowWillEnterFullScreen(_ notification: Notification) { inFullscreen = true }
+  func windowDidExitFullScreen(_ notification: Notification) {
+    inFullscreen = false
+    saveWindow()
+  }
+  func windowDidFailToEnterFullScreen(_ window: NSWindow) { inFullscreen = false }
+
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     NSApp.terminate(nil)
     return false
@@ -105,6 +138,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     if quitting { return .terminateLater }
+    saveWindow(force: true)
     guard autosave.hasUnsavedChanges else { return .terminateNow }
     quitting = true
     textView.isEditable = false
@@ -117,6 +151,77 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     }
     return .terminateLater
   }
+
+  private func saveWindow(force: Bool = false) {
+    guard trackWindow, !quitting || force else { return }
+    var state = windowState!
+    if !inFullscreen && !window.styleMask.contains(.fullScreen) && !window.isMiniaturized {
+      state.isMaximized = window.isZoomed
+      if !state.isMaximized { state.bounds = WindowPlacement.bounds(of: window) }
+    }
+    if state != windowState || force {
+      windowState = state
+      autosave.windowChanged(state)
+    }
+  }
+
+  private var shownDark: Bool {
+    NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+  }
+
+  private func applyTheme(_ value: Theme, save: Bool = true) {
+    theme = value
+    resolvingAppearance = true
+    switch value {
+    case .system: NSApp.appearance = nil
+    case .light: NSApp.appearance = NSAppearance(named: .aqua)
+    case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+    }
+    resolvingAppearance = false
+    lastDark = shownDark
+    for (option, item) in themeItems { item.state = option == theme ? .on : .off }
+    if save { autosave.appearanceChanged(theme, light: !shownDark) }
+  }
+
+  private func resolvedAppearanceDidChange() {
+    guard !resolvingAppearance, theme == .system, shownDark != lastDark else { return }
+    lastDark = shownDark
+    autosave.appearanceChanged(theme, light: !shownDark)
+  }
+
+  @objc private func toggleTheme(_ sender: Any?) {
+    let shown = shownDark
+    resolvingAppearance = true
+    NSApp.appearance = nil
+    let system = shownDark
+    applyTheme(Theme.toggled(shownDark: shown, systemDark: system))
+  }
+
+  @objc private func chooseTheme(_ sender: NSMenuItem) {
+    if let name = sender.representedObject as? String, let value = Theme(rawValue: name) { applyTheme(value) }
+  }
+
+  private func applyFont(_ scale: Double, save: Bool = false) {
+    fontScale = FontScale.normalized(scale)
+    let size = CGFloat(16 * fontScale)
+    let font = (Self.registeredFont ? NSFont(name: "FiraCode-Retina", size: size) : nil)
+      ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.tabStops = []
+    paragraph.defaultTabInterval = 4 * (" " as NSString).size(withAttributes: [.font: font]).width
+    paragraph.minimumLineHeight = size * 1.25
+    textView.defaultParagraphStyle = paragraph
+    textView.font = font
+    if let storage = textView.textStorage {
+      storage.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: storage.length))
+    }
+    textView.typingAttributes[.paragraphStyle] = paragraph
+    if save { autosave.fontChanged(fontScale) }
+  }
+
+  @objc private func increaseFont(_ sender: Any?) { applyFont(fontScale + 0.1, save: true) }
+  @objc private func decreaseFont(_ sender: Any?) { applyFont(fontScale - 0.1, save: true) }
+  @objc private func resetFont(_ sender: Any?) { applyFont(1, save: true) }
 
   private func showSaveError(_ error: Error?) {
     let firstWarning = warning.isHidden
@@ -206,6 +311,27 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
 
     let viewItem = NSMenuItem()
     let viewMenu = NSMenu(title: "View")
+    viewMenu.addItem(withTitle: "Toggle Light/Dark", action: #selector(toggleTheme(_:)), keyEquivalent: "i").target = self
+    let appearanceItem = NSMenuItem(title: "Appearance", action: nil, keyEquivalent: "")
+    let appearanceMenu = NSMenu(title: "Appearance")
+    for (option, title) in [(Theme.system, "Follow System"), (.light, "Light"), (.dark, "Dark")] {
+      let item = appearanceMenu.addItem(withTitle: title, action: #selector(chooseTheme(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = option.rawValue
+      item.state = option == theme ? .on : .off
+      themeItems[option] = item
+    }
+    appearanceItem.submenu = appearanceMenu
+    viewMenu.addItem(appearanceItem)
+    viewMenu.addItem(.separator())
+    viewMenu.addItem(withTitle: "Increase Font Size", action: #selector(increaseFont(_:)), keyEquivalent: "=").target = self
+    let plus = viewMenu.addItem(withTitle: "Increase Font Size", action: #selector(increaseFont(_:)), keyEquivalent: "+")
+    plus.target = self
+    plus.isHidden = true
+    plus.allowsKeyEquivalentWhenHidden = true
+    viewMenu.addItem(withTitle: "Decrease Font Size", action: #selector(decreaseFont(_:)), keyEquivalent: "-").target = self
+    viewMenu.addItem(withTitle: "Reset Font Size", action: #selector(resetFont(_:)), keyEquivalent: "0").target = self
+    viewMenu.addItem(.separator())
     viewMenu.addItem(withTitle: "Fold All", action: #selector(FoldingTextView.foldAll(_:)),
       keyEquivalent: "").target = textView
     viewMenu.addItem(withTitle: "Unfold All", action: #selector(FoldingTextView.unfoldAll(_:)),

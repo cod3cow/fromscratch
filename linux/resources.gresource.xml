@@ -2,5 +2,7 @@
 <gresources>
   <gresource prefix="/eco/schmidt/FromScratch">
     <file>welcome.txt</file>
+    <file>fonts/FiraCode-Regular.otf</file>
+    <file>fonts/OFL.txt</file>
   </gresource>
 </gresources>

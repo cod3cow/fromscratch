@@ -2,6 +2,52 @@ import Foundation
 import XCTest
 
 final class NoteStoreTests: XCTestCase {
+  func testLoadsSettingsFromSharedDataDirectories() throws {
+    struct Fixtures: Decodable {
+      struct Directories: Decodable {
+        struct Example: Decodable {
+          struct Frame: Decodable {
+            let x: Int, y: Int, width: Int, height: Int
+            let maximized: Bool
+          }
+          let dir: String
+          let theme: Theme
+          let fontSize: Double
+          let window: Frame?
+        }
+        let cases: [Example]
+      }
+      let dataDirectories: Directories
+    }
+    let bundle = Bundle(for: Self.self)
+    let url = try XCTUnwrap(bundle.url(forResource: "cases", withExtension: "json"))
+    let fixtures = try JSONDecoder().decode(Fixtures.self, from: Data(contentsOf: url))
+    let resources = try XCTUnwrap(bundle.resourceURL)
+    for example in fixtures.dataDirectories.cases {
+      let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+      try FileManager.default.copyItem(at: resources.appendingPathComponent("data/\(example.dir)"), to: directory)
+      defer { try? FileManager.default.removeItem(at: directory) }
+      let store = try NoteStore(directory: directory)
+      XCTAssertEqual(store.loadFontScale(), example.fontSize, example.dir)
+      XCTAssertEqual(store.loadTheme(), example.theme, example.dir)
+      let frame = example.window.map {
+        WindowState(bounds: .init(x: $0.x, y: $0.y, width: $0.width, height: $0.height),
+                    isMaximized: $0.maximized)
+      }
+      XCTAssertEqual(store.loadWindowState(), frame, example.dir)
+    }
+  }
+
+  func testThemeAndFontScaleRules() {
+    XCTAssertEqual(Theme.toggled(shownDark: false, systemDark: false), .dark)
+    XCTAssertEqual(Theme.toggled(shownDark: true, systemDark: false), .system)
+    XCTAssertEqual(Theme.toggled(shownDark: true, systemDark: true), .light)
+    XCTAssertEqual(Theme.toggled(shownDark: false, systemDark: true), .system)
+    XCTAssertEqual(FontScale.normalized(1.24), 1.2)
+    XCTAssertEqual(FontScale.normalized(0.1), 0.5)
+    XCTAssertEqual(FontScale.normalized(12), 2.5)
+  }
+
   func testLegacyNoteCanBeEditedAndReopened() throws {
     for name in ["v1.4.3-light", "v1.6.0-dark"] {
       try checkRoundTrip(fixtureName: name)

@@ -1,6 +1,54 @@
 private string fixtures;
 private string cases_file;
 
+private void test_settings_from_shared_data_directories () {
+  string[] names = { "fontSize", "lightTheme", "theme", "windowstate" };
+  try {
+    var parser = new Json.Parser ();
+    parser.load_from_file (cases_file);
+    var examples = parser.get_root ().get_object ().get_object_member ("dataDirectories").get_array_member ("cases");
+    foreach (unowned Json.Node entry in examples.get_elements ()) {
+      var item = entry.get_object ();
+      var name = item.get_string_member ("dir");
+      var directory = DirUtils.make_tmp ("fromscratch-settings-XXXXXX");
+      try {
+        foreach (var key in names) {
+          var path = Path.build_filename (fixtures, name, key);
+          if (FileUtils.test (path, FileTest.EXISTS)) {
+            string value;
+            FileUtils.get_contents (path, out value);
+            FileUtils.set_contents (Path.build_filename (directory, key), value);
+          }
+        }
+        var store = new NoteStore (directory);
+        assert (store.load_font_scale () == item.get_double_member ("fontSize"));
+        assert (store.load_theme ().name () == item.get_string_member ("theme"));
+        var expected = item.get_member ("window");
+        var actual = store.load_window_state ();
+        if (expected.is_null ()) {
+          assert (actual == null);
+        } else {
+          var frame = expected.get_object ();
+          assert (actual != null);
+          assert (actual.x == frame.get_int_member ("x") && actual.y == frame.get_int_member ("y"));
+          assert (actual.width == frame.get_int_member ("width") && actual.height == frame.get_int_member ("height"));
+          assert (actual.maximized == frame.get_boolean_member ("maximized"));
+        }
+      } finally {
+        foreach (var key in names)
+          FileUtils.remove (Path.build_filename (directory, key));
+        FileUtils.remove (Path.build_filename (directory, ".lock"));
+        DirUtils.remove (directory);
+      }
+    }
+    assert (FontScale.normalized (0.1) == 0.5);
+    assert (FontScale.normalized (2.51) == 2.5);
+    assert (Theme.toggle (true, true) == Theme.LIGHT && Theme.toggle (false, true) == Theme.SYSTEM);
+  } catch (Error error) {
+    Test.fail_printf ("%s", error.message);
+  }
+}
+
 private string full_text (Gtk.TextBuffer buffer) {
   Gtk.TextIter start, end;
   buffer.get_bounds (out start, out end);
@@ -276,6 +324,7 @@ int main (string[] args) {
   cases_file = args[2];
   Test.add_func ("/folding/shared-cases", test_shared_folding_cases);
   Test.add_func ("/navigation/shared-jump-cases", test_shared_jump_cases);
+  Test.add_func ("/settings/shared-data-directories", test_settings_from_shared_data_directories);
   Test.add_func ("/search/replace-hidden-and-undo", test_search_replace_preserves_hidden_text_and_groups_undo);
   Test.add_func ("/editing/shared-checkbox-cases", test_shared_checkbox_cases);
   Test.add_func ("/editing/move-and-delete-lines", test_line_operations_keep_selection_and_delimiters);

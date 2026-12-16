@@ -6,12 +6,19 @@ class Editor : Adw.ApplicationWindow {
   private Gtk.Popover? jump_popover;
   private Gtk.Label warning;
   private Autosave autosave;
+  private WindowPlacement placement;
+  private Theme theme;
+  private SimpleAction appearance_action;
+  private Adw.StyleManager style;
+  private Gtk.CssProvider font_style;
+  private double font_scale;
+  private bool resolving_appearance;
   private bool closing;
 
   public Editor (Gtk.Application application, NoteStore store, string initial_note) {
     Object (application: application, title: "FromScratch");
-    set_default_size (550, 450);
     set_size_request (300, 200);
+    placement = new WindowPlacement (this, store.load_window_state ());
 
     var toolbar = new Adw.ToolbarView ();
     var header = new Adw.HeaderBar ();
@@ -31,6 +38,10 @@ class Editor : Adw.ApplicationWindow {
     text_view.top_margin = 20;
     text_view.bottom_margin = 20;
     text_view.restore_folds (store.load_folds ());
+    text_view.add_css_class ("fromscratch-note");
+    font_style = new Gtk.CssProvider ();
+    Gtk.StyleContext.add_provider_for_display (get_display (), font_style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+    apply_font (store.load_font_scale (), false);
 
     add_editor_action ("toggle-fold", text_view.toggle_current_fold);
     add_editor_action ("fold-all", text_view.fold_all);
@@ -39,13 +50,42 @@ class Editor : Adw.ApplicationWindow {
     add_editor_action ("replace", () => search.show (true));
     add_editor_action ("replace-all", () => search.show (true, true));
     add_editor_action ("go-to-line", prompt_for_line);
+    add_editor_action ("toggle-appearance", toggle_appearance);
+    add_editor_action ("increase-font", () => apply_font (font_scale + 0.1));
+    add_editor_action ("decrease-font", () => apply_font (font_scale - 0.1));
+    add_editor_action ("reset-font", () => apply_font (1));
     application.set_accels_for_action ("win.toggle-fold", { "<Ctrl>k", "<Ctrl>bracketleft", "<Ctrl>bracketright" });
     application.set_accels_for_action ("win.find", { "<Ctrl>f" });
     application.set_accels_for_action ("win.replace", { "<Ctrl><Shift>f" });
     application.set_accels_for_action ("win.replace-all", { "<Ctrl><Shift>r" });
     application.set_accels_for_action ("win.go-to-line", { "<Ctrl>g" });
+    application.set_accels_for_action ("win.toggle-appearance", { "<Ctrl>i" });
+    application.set_accels_for_action ("win.increase-font", { "<Ctrl>equal", "<Ctrl>plus" });
+    application.set_accels_for_action ("win.decrease-font", { "<Ctrl>minus" });
+    application.set_accels_for_action ("win.reset-font", { "<Ctrl>0" });
+
+    style = Adw.StyleManager.get_default ();
+    theme = store.load_theme ();
+    appearance_action = new SimpleAction.stateful ("appearance", VariantType.STRING, new Variant.string (theme.name ()));
+    appearance_action.activate.connect ((value) => {
+      Theme option = Theme.SYSTEM;
+      if (value != null && Theme.parse (value.get_string (), out option))
+        apply_appearance (option);
+    });
+    add_action (appearance_action);
+    apply_appearance (theme, false);
 
     var view_menu = new GLib.Menu ();
+    var appearance_menu = new GLib.Menu ();
+    appearance_menu.append ("Follow System", "win.appearance::system");
+    appearance_menu.append ("Light", "win.appearance::light");
+    appearance_menu.append ("Dark", "win.appearance::dark");
+    view_menu.append_submenu ("Appearance", appearance_menu);
+    var font_menu = new GLib.Menu ();
+    font_menu.append ("Increase Font Size", "win.increase-font");
+    font_menu.append ("Decrease Font Size", "win.decrease-font");
+    font_menu.append ("Reset Font Size", "win.reset-font");
+    view_menu.append_section (null, font_menu);
     view_menu.append ("Fold All", "win.fold-all");
     view_menu.append ("Unfold All", "win.unfold-all");
     view_menu.append ("Go to Line…", "win.go-to-line");
@@ -78,6 +118,8 @@ class Editor : Adw.ApplicationWindow {
 
     autosave = new Autosave (store, text_view);
     autosave.save_finished.connect (show_save_error);
+    placement.changed.connect (autosave.window_changed);
+    style.notify["dark"].connect (resolved_appearance_changed);
     notify["is-active"].connect (() => {
       if (!is_active && !closing)
         autosave.flush ();
@@ -93,6 +135,7 @@ class Editor : Adw.ApplicationWindow {
       jump_popover?.popdown ();
       closing = true;
       text_view.editable = false;
+      placement.capture (true);
       autosave.flush ((success) => {
         if (success) {
           Idle.add (() => {
@@ -106,6 +149,41 @@ class Editor : Adw.ApplicationWindow {
       });
     }
     return true;
+  }
+
+  private void apply_font (double value, bool save = true) {
+    font_scale = FontScale.normalized (value);
+    string css = ".fromscratch-note { font-family: 'Fira Code', monospace; font-size: %spx; " +
+      "line-height: 1.25; font-feature-settings: \"calt\"; caret-color: @accent_bg_color; }";
+    font_style.load_from_string (css.printf ((font_scale * 16).to_string ()));
+    if (save)
+      autosave.font_changed (font_scale);
+  }
+
+  private void apply_appearance (Theme value, bool save = true) {
+    theme = value;
+    resolving_appearance = true;
+    switch (value) {
+      case Theme.LIGHT: style.color_scheme = Adw.ColorScheme.FORCE_LIGHT; break;
+      case Theme.DARK: style.color_scheme = Adw.ColorScheme.FORCE_DARK; break;
+      default: style.color_scheme = Adw.ColorScheme.DEFAULT; break;
+    }
+    resolving_appearance = false;
+    appearance_action.set_state (new Variant.string (theme.name ()));
+    if (save)
+      autosave.appearance_changed (theme, !style.dark);
+  }
+
+  private void toggle_appearance () {
+    bool shown = style.dark;
+    resolving_appearance = true;
+    style.color_scheme = Adw.ColorScheme.DEFAULT;
+    apply_appearance (Theme.toggle (shown, style.dark));
+  }
+
+  private void resolved_appearance_changed () {
+    if (!resolving_appearance && theme == Theme.SYSTEM)
+      autosave.appearance_changed (theme, !style.dark);
   }
 
   private void show_save_error (string? message) {
