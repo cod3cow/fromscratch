@@ -1,0 +1,400 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		00000000000000000000000A /* App main.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* main.swift */; };
+		00000000000000000000000B /* App Editor.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000002 /* Editor.swift */; };
+		00000000000000000000000C /* App Autosave.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* Autosave.swift */; };
+		00000000000000000000000D /* App NoteStore.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* NoteStore.swift */; };
+		00000000000000000000000E /* App welcome.txt */ = {isa = PBXBuildFile; fileRef = 000000000000000000000006 /* welcome.txt */; };
+		00000000000000000000000F /* Tests NoteStore.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000004 /* NoteStore.swift */; };
+		000000000000000000000010 /* Tests NoteStoreTests.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* NoteStoreTests.swift */; };
+		000000000000000000000028 /* Tests EditorTests.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000029 /* EditorTests.swift */; };
+		00000000000000000000002A /* Tests Editor.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000002 /* Editor.swift */; };
+		00000000000000000000002B /* Tests Autosave.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* Autosave.swift */; };
+		000000000000000000000011 /* Tests data */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* data */; };
+		00000000000000000000002D /* App FoldDocument.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002C /* FoldDocument.swift */; };
+		00000000000000000000002E /* Tests FoldDocument.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002C /* FoldDocument.swift */; };
+		000000000000000000000030 /* App FoldingTextView.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002F /* FoldingTextView.swift */; };
+		000000000000000000000031 /* Tests FoldingTextView.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002F /* FoldingTextView.swift */; };
+		000000000000000000000033 /* Tests FoldingTests.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000032 /* FoldingTests.swift */; };
+		000000000000000000000035 /* Tests cases.json */ = {isa = PBXBuildFile; fileRef = 000000000000000000000034 /* cases.json */; };
+		000000000000000000000037 /* App JumpToLine.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000036 /* JumpToLine.swift */; };
+		000000000000000000000038 /* Tests JumpToLine.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000036 /* JumpToLine.swift */; };
+		00000000000000000000003A /* App LineEditing.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000039 /* LineEditing.swift */; };
+		00000000000000000000003B /* Tests LineEditing.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000039 /* LineEditing.swift */; };
+		00000000000000000000003D /* App Preferences.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003C /* Preferences.swift */; };
+		00000000000000000000003E /* Tests Preferences.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003C /* Preferences.swift */; };
+		000000000000000000000040 /* App WindowPlacement.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003F /* WindowPlacement.swift */; };
+		000000000000000000000041 /* Tests WindowPlacement.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000003F /* WindowPlacement.swift */; };
+		000000000000000000000043 /* App FiraCode-Retina.otf */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* FiraCode-Retina.otf */; };
+		000000000000000000000044 /* Tests FiraCode-Retina.otf */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* FiraCode-Retina.otf */; };
+		000000000000000000000046 /* App OFL.txt */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* OFL.txt */; };
+		000000000000000000000049 /* App EditorAppearance.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000048 /* EditorAppearance.swift */; };
+		00000000000000000000004A /* Tests EditorAppearance.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000048 /* EditorAppearance.swift */; };
+		00000000000000000000004C /* App EditorFeedback.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004B /* EditorFeedback.swift */; };
+		00000000000000000000004D /* Tests EditorFeedback.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004B /* EditorFeedback.swift */; };
+		00000000000000000000004F /* App UpdateRelease.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004E /* UpdateRelease.swift */; };
+		000000000000000000000050 /* Tests UpdateRelease.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004E /* UpdateRelease.swift */; };
+		000000000000000000000052 /* App icon.icns */ = {isa = PBXBuildFile; fileRef = 000000000000000000000051 /* icon.icns */; };
+		000000000000000000000054 /* App Localizable.xcstrings */ = {isa = PBXBuildFile; fileRef = 000000000000000000000053 /* Localizable.xcstrings */; };
+		000000000000000000000059 /* App LICENSE */ = {isa = PBXBuildFile; fileRef = 000000000000000000000058 /* LICENSE */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		000000000000000000000002 /* Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
+		000000000000000000000003 /* Autosave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Autosave.swift; sourceTree = "<group>"; };
+		000000000000000000000004 /* NoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStore.swift; sourceTree = "<group>"; };
+		000000000000000000000005 /* NoteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStoreTests.swift; sourceTree = "<group>"; };
+		000000000000000000000029 /* EditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorTests.swift; sourceTree = "<group>"; };
+		000000000000000000000055 /* en */ = {isa = PBXFileReference; lastKnownFileType = text; name = en; path = ../shared/en.lproj/welcome.txt; sourceTree = "<group>"; };
+		000000000000000000000056 /* de */ = {isa = PBXFileReference; lastKnownFileType = text; name = de; path = ../shared/de.lproj/welcome.txt; sourceTree = "<group>"; };
+		000000000000000000000007 /* data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = data; path = ../shared/fixtures/data; sourceTree = "<group>"; };
+		000000000000000000000008 /* FromScratch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FromScratch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000009 /* FromScratchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FromScratchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000002C /* FoldDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoldDocument.swift; path = FoldDocument.swift; sourceTree = "<group>"; };
+		00000000000000000000002F /* FoldingTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoldingTextView.swift; path = FoldingTextView.swift; sourceTree = "<group>"; };
+		000000000000000000000032 /* FoldingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoldingTests.swift; path = FoldingTests.swift; sourceTree = "<group>"; };
+		000000000000000000000034 /* cases.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = cases.json; path = ../shared/fixtures/cases.json; sourceTree = "<group>"; };
+		000000000000000000000036 /* JumpToLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumpToLine.swift; sourceTree = "<group>"; };
+		000000000000000000000039 /* LineEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineEditing.swift; sourceTree = "<group>"; };
+		00000000000000000000003C /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Preferences.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		00000000000000000000003F /* WindowPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WindowPlacement.swift; path = WindowPlacement.swift; sourceTree = "<group>"; };
+		000000000000000000000042 /* FiraCode-Retina.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = FiraCode-Retina.otf; path = ../shared/fonts/FiraCode-Retina.otf; sourceTree = "<group>"; };
+		000000000000000000000045 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = OFL.txt; path = ../shared/fonts/OFL.txt; sourceTree = "<group>"; };
+		000000000000000000000048 /* EditorAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EditorAppearance.swift; path = EditorAppearance.swift; sourceTree = "<group>"; };
+		00000000000000000000004B /* EditorFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFeedback.swift; sourceTree = "<group>"; };
+		00000000000000000000004E /* UpdateRelease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateRelease.swift; sourceTree = "<group>"; };
+		000000000000000000000051 /* icon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = icon.icns; path = ../resources/icon.icns; sourceTree = "<group>"; };
+		000000000000000000000053 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		000000000000000000000057 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		000000000000000000000058 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../LICENSE; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000018 /* App Frameworks Build Phase */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000001B /* Tests Frameworks Build Phase */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000015 /* Main Group */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000012 /* App Sources */,
+				000000000000000000000013 /* Test Sources */,
+				000000000000000000000006 /* welcome.txt */,
+				000000000000000000000034 /* cases.json */,
+				000000000000000000000042 /* FiraCode-Retina.otf */,
+				000000000000000000000045 /* OFL.txt */,
+				000000000000000000000051 /* icon.icns */,
+				000000000000000000000058 /* LICENSE */,
+				000000000000000000000007 /* data */,
+				000000000000000000000014 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000012 /* App Sources */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000001 /* main.swift */,
+				000000000000000000000002 /* Editor.swift */,
+				000000000000000000000003 /* Autosave.swift */,
+				000000000000000000000004 /* NoteStore.swift */,
+				00000000000000000000002C /* FoldDocument.swift */,
+				00000000000000000000002F /* FoldingTextView.swift */,
+				000000000000000000000036 /* JumpToLine.swift */,
+				000000000000000000000039 /* LineEditing.swift */,
+				00000000000000000000003C /* Preferences.swift */,
+				00000000000000000000003F /* WindowPlacement.swift */,
+				000000000000000000000048 /* EditorAppearance.swift */,
+				00000000000000000000004B /* EditorFeedback.swift */,
+				00000000000000000000004E /* UpdateRelease.swift */,
+				000000000000000000000053 /* Localizable.xcstrings */,
+				000000000000000000000057 /* Info.plist */,
+			);
+			path = FromScratch;
+			sourceTree = "<group>";
+		};
+		000000000000000000000013 /* Test Sources */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000005 /* NoteStoreTests.swift */,
+				000000000000000000000029 /* EditorTests.swift */,
+				000000000000000000000032 /* FoldingTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		000000000000000000000014 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000008 /* FromScratch.app */,
+				000000000000000000000009 /* FromScratchTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000025 /* FromScratch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000021 /* App Configuration List */;
+			buildPhases = (
+				000000000000000000000016 /* App Sources Build Phase */,
+				000000000000000000000018 /* App Frameworks Build Phase */,
+				000000000000000000000017 /* App Resources Build Phase */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = FromScratch;
+			productName = FromScratch;
+			productReference = 000000000000000000000008 /* FromScratch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000026 /* FromScratchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000024 /* Tests Configuration List */;
+			buildPhases = (
+				000000000000000000000019 /* Tests Sources Build Phase */,
+				00000000000000000000001B /* Tests Frameworks Build Phase */,
+				00000000000000000000001A /* Tests Resources Build Phase */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = FromScratchTests;
+			productName = FromScratchTests;
+			productReference = 000000000000000000000009 /* FromScratchTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000027 /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = 00000000000000000000001E /* Project Configuration List */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, de, Base);
+			mainGroup = 000000000000000000000015 /* Main Group */;
+			productRefGroup = 000000000000000000000014 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000025 /* FromScratch */,
+				000000000000000000000026 /* FromScratchTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000000017 /* App Resources Build Phase */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000000E /* App welcome.txt */,
+				000000000000000000000043 /* App FiraCode-Retina.otf */,
+				000000000000000000000046 /* App OFL.txt */,
+				000000000000000000000052 /* App icon.icns */,
+				000000000000000000000054 /* App Localizable.xcstrings */,
+				000000000000000000000059 /* App LICENSE */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000001A /* Tests Resources Build Phase */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000011 /* Tests data */,
+				000000000000000000000035 /* Tests cases.json */,
+				000000000000000000000044 /* Tests FiraCode-Retina.otf */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000016 /* App Sources Build Phase */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000000A /* App main.swift */,
+				00000000000000000000000B /* App Editor.swift */,
+				00000000000000000000000C /* App Autosave.swift */,
+				00000000000000000000000D /* App NoteStore.swift */,
+				00000000000000000000002D /* App FoldDocument.swift */,
+				000000000000000000000030 /* App FoldingTextView.swift */,
+				000000000000000000000037 /* App JumpToLine.swift */,
+				00000000000000000000003A /* App LineEditing.swift */,
+				00000000000000000000003D /* App Preferences.swift */,
+				000000000000000000000040 /* App WindowPlacement.swift */,
+				000000000000000000000049 /* App EditorAppearance.swift */,
+				00000000000000000000004C /* App EditorFeedback.swift */,
+				00000000000000000000004F /* App UpdateRelease.swift */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000019 /* Tests Sources Build Phase */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000000F /* Tests NoteStore.swift */,
+				000000000000000000000010 /* Tests NoteStoreTests.swift */,
+				000000000000000000000028 /* Tests EditorTests.swift */,
+				00000000000000000000002A /* Tests Editor.swift */,
+				00000000000000000000002B /* Tests Autosave.swift */,
+				00000000000000000000002E /* Tests FoldDocument.swift */,
+				000000000000000000000031 /* Tests FoldingTextView.swift */,
+				000000000000000000000038 /* Tests JumpToLine.swift */,
+				00000000000000000000003B /* Tests LineEditing.swift */,
+				00000000000000000000003E /* Tests Preferences.swift */,
+				000000000000000000000041 /* Tests WindowPlacement.swift */,
+				00000000000000000000004A /* Tests EditorAppearance.swift */,
+				00000000000000000000004D /* Tests EditorFeedback.swift */,
+				000000000000000000000050 /* Tests UpdateRelease.swift */,
+				000000000000000000000033 /* Tests FoldingTests.swift */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		000000000000000000000006 /* welcome.txt */ = {
+			isa = PBXVariantGroup;
+			children = (
+				000000000000000000000055 /* en */,
+				000000000000000000000056 /* de */,
+			);
+			name = welcome.txt;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		00000000000000000000001C /* Project Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		00000000000000000000001D /* Project Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		00000000000000000000001F /* App Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 2.0.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FromScratch/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = eco.schmidt.FromScratch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		000000000000000000000020 /* App Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 2.0.0;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FromScratch/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = eco.schmidt.FromScratch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		000000000000000000000022 /* Tests Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eco.schmidt.FromScratchTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		000000000000000000000023 /* Tests Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eco.schmidt.FromScratchTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		00000000000000000000001E /* Project Configuration List */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000001C /* Project Debug */,
+				00000000000000000000001D /* Project Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000021 /* App Configuration List */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000001F /* App Debug */,
+				000000000000000000000020 /* App Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000024 /* Tests Configuration List */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000022 /* Tests Debug */,
+				000000000000000000000023 /* Tests Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000027 /* Project object */;
+}

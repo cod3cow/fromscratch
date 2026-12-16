@@ -1,0 +1,24 @@
+{
+  "id": "eco.schmidt.FromScratch",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "50",
+  "sdk": "org.gnome.Sdk",
+  "command": "fromscratch",
+  "separate-locales": false,
+  "finish-args": ["--share=ipc", "--socket=wayland", "--socket=fallback-x11", "--filesystem=~/.fromscratch:create"],
+  "modules": [
+    {
+      "name": "fromscratch",
+      "buildsystem": "meson",
+      "subdir": "linux",
+      "config-opts": ["--buildtype=release"],
+      "run-tests": true,
+      "sources": [
+        { "type": "dir", "path": ".", "dest": "linux", "skip": ["build"] },
+        { "type": "dir", "path": "../shared", "dest": "shared" },
+        { "type": "file", "path": "../resources/icon.svg", "dest": "resources" },
+        { "type": "file", "path": "../LICENSE" }
+      ]
+    }
+  ]
+}

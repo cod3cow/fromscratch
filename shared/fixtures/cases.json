@@ -1,0 +1,242 @@
+{
+  "about": "Shared test cases for the pure logic of FromScratch 2.0 (SPEC.md). Both native test suites load this file. Lines are 0-based, columns are UTF-16 code units unless stated otherwise. Sections marked verifiedAgainst1x are checked against the 1.6.0 implementation by verify-against-1x.mjs.",
+
+  "indentColumn": {
+    "verifiedAgainst1x": true,
+    "tabSize": 4,
+    "cases": [
+      { "line": "text", "column": 0 },
+      { "line": "\ttext", "column": 4 },
+      { "line": "    text", "column": 4 },
+      { "line": "  \ttext", "column": 4 },
+      { "line": "\t  text", "column": 6 },
+      { "line": "\t\ttext", "column": 8 },
+      { "line": "", "column": null },
+      { "line": " \t ", "column": null }
+    ]
+  },
+
+  "foldRanges": {
+    "verifiedAgainst1x": true,
+    "about": "For each document: every line that starts a fold, with the last line of its range. The range runs from the end of `start` to the end of `end`.",
+    "cases": [
+      {
+        "name": "simple block",
+        "lines": ["Shopping", "\tmilk", "\teggs", "", "Work"],
+        "folds": [{ "start": 0, "end": 2 }]
+      },
+      {
+        "name": "blank lines inside are included, trailing ones are not",
+        "lines": ["a", "\tb", "", "\tc", "", "", "d"],
+        "folds": [{ "start": 0, "end": 3 }]
+      },
+      {
+        "name": "nested blocks",
+        "lines": ["Work", "\t[ ] mail", "\t[✓] release", "\t\tnotarize", "\t\tupload", "\tdone", "next"],
+        "folds": [
+          { "start": 0, "end": 5 },
+          { "start": 2, "end": 4 }
+        ]
+      },
+      {
+        "name": "tab and four spaces are the same depth",
+        "lines": ["a", "    b", "\tc", "d"],
+        "folds": [{ "start": 0, "end": 2 }]
+      },
+      {
+        "name": "block until end of document",
+        "lines": ["a", "b", "\tc", "\td"],
+        "folds": [{ "start": 1, "end": 3 }]
+      },
+      {
+        "name": "blank line never starts a fold",
+        "lines": ["", "\ta", "b"],
+        "folds": []
+      },
+      {
+        "name": "shallower line ends the block even after deeper lines",
+        "lines": ["\t\ta", "\t\t\tb", "\tc", "\t\td"],
+        "folds": [
+          { "start": 0, "end": 1 },
+          { "start": 2, "end": 3 }
+        ]
+      }
+    ]
+  },
+
+  "foldToggleTarget": {
+    "verifiedAgainst1x": false,
+    "about": "Which line the fold shortcut acts on (SPEC 5.5, 2.0 semantics – differs from 1.6.0 on purpose). `target` null = do nothing.",
+    "lines": ["Work", "\tmail", "\trelease", "\t\tnotarize", "\t\tupload", "\tdone", "next", "\tsub"],
+    "cases": [
+      { "cursorLine": 0, "folded": [], "target": 0, "action": "fold" },
+      { "cursorLine": 3, "folded": [], "target": 2, "action": "fold" },
+      { "cursorLine": 5, "folded": [], "target": 0, "action": "fold" },
+      { "cursorLine": 1, "folded": [], "target": 0, "action": "fold" },
+      { "cursorLine": 2, "folded": [2], "target": 2, "action": "unfold" },
+      {
+        "cursorLine": 4,
+        "folded": [2],
+        "target": 0,
+        "action": "fold",
+        "note": "folded ranges are skipped while scanning up (cursor is hidden in practice, but the rule must hold)"
+      },
+      { "cursorLine": 6, "folded": [], "target": 6, "action": "fold" },
+      { "cursorLine": 7, "folded": [], "target": 6, "action": "fold" }
+    ]
+  },
+
+  "checkboxToggle": {
+    "verifiedAgainst1x": true,
+    "about": "SPEC 5.3. `selection` = [firstLine, lastLine] touched by the selection.",
+    "cases": [
+      { "name": "plain text gets a box", "lines": ["buy milk"], "selection": [0, 0], "result": ["[ ] buy milk"] },
+      {
+        "name": "indented text keeps its indent",
+        "lines": ["\tbuy milk"],
+        "selection": [0, 0],
+        "result": ["\t[ ] buy milk"]
+      },
+      {
+        "name": "unchecked becomes checked",
+        "lines": ["\t[ ] buy milk"],
+        "selection": [0, 0],
+        "result": ["\t[✓] buy milk"]
+      },
+      {
+        "name": "checked becomes unchecked",
+        "lines": ["[✓] buy milk"],
+        "selection": [0, 0],
+        "result": ["[ ] buy milk"]
+      },
+      { "name": "empty line", "lines": [""], "selection": [0, 0], "result": ["[ ] "] },
+      {
+        "name": "whitespace-only line keeps its whitespace",
+        "lines": ["\t"],
+        "selection": [0, 0],
+        "result": ["\t[ ] "]
+      },
+      {
+        "name": "every selected line is toggled on its own",
+        "lines": ["a", "[ ] b", "[✓] c", "", "d"],
+        "selection": [0, 3],
+        "result": ["[ ] a", "[✓] b", "[ ] c", "[ ] ", "d"]
+      },
+      {
+        "name": "box without trailing space is plain text",
+        "lines": ["[ ]x"],
+        "selection": [0, 0],
+        "result": ["[ ] [ ]x"]
+      }
+    ]
+  },
+
+  "jumpToLine": {
+    "verifiedAgainst1x": false,
+    "about": "SPEC 5.4. Input is typed by the user; line numbers 1-based in the input, results 0-based. `ch: \"keep\"` = current column (clamped to the line). Results are clamped to the document; `null` = invalid input, do nothing. Document has 10 lines, cursor at line 4 (0-based), ch 2.",
+    "lineCount": 10,
+    "cursor": { "line": 4, "ch": 2 },
+    "cases": [
+      { "input": "7", "line": 6, "ch": "keep" },
+      { "input": " 7 ", "line": 6, "ch": "keep" },
+      { "input": ":8", "line": 7, "ch": "keep" },
+      { "input": "+3", "line": 7, "ch": "keep" },
+      { "input": "-2", "line": 2, "ch": "keep" },
+      { "input": "7:3", "line": 6, "ch": 3 },
+      { "input": "+1:0", "line": 5, "ch": 0 },
+      { "input": "50%", "line": 4, "ch": "keep" },
+      { "input": "100%", "line": 9, "ch": "keep" },
+      { "input": "+10%", "line": 5, "ch": "keep" },
+      { "input": "0", "line": 0, "ch": "keep" },
+      { "input": "99", "line": 9, "ch": "keep" },
+      { "input": "", "line": null },
+      { "input": "abc", "line": null }
+    ]
+  },
+
+  "offsets": {
+    "verifiedAgainst1x": false,
+    "about": "Fold positions are stored as UTF-16 offsets (1.x compatibility). Linux must convert from/to GTK character offsets.",
+    "cases": [
+      { "line": "Shopping", "utf16": 8, "chars": 8, "utf8Bytes": 8 },
+      { "line": "\t[✓] release 1.6.0", "utf16": 18, "chars": 18, "utf8Bytes": 20 },
+      { "line": "Café ☕ -> done", "utf16": 14, "chars": 14, "utf8Bytes": 17 },
+      { "line": "🙂 smile", "utf16": 8, "chars": 7, "utf8Bytes": 10 }
+    ]
+  },
+
+  "releaseTag": {
+    "verifiedAgainst1x": false,
+    "about": "SPEC 6.3: tag -> version (null = ignore), then compare with the running version.",
+    "running": "2.0.0",
+    "cases": [
+      { "tag": "v2.0.1", "version": "2.0.1", "newer": true },
+      { "tag": "2.1.0", "version": "2.1.0", "newer": true },
+      { "tag": "v2.0.0", "version": "2.0.0", "newer": false },
+      { "tag": "v1.6.0", "version": "1.6.0", "newer": false },
+      { "tag": "v10.0.0", "version": "10.0.0", "newer": true },
+      { "tag": "v2.0.10", "version": "2.0.10", "newer": true },
+      { "tag": "v2.1", "version": null, "newer": false },
+      { "tag": "v2.1.0-beta.1", "version": null, "newer": false },
+      { "tag": null, "version": null, "newer": false }
+    ]
+  },
+
+  "dataDirectories": {
+    "about": "Expected settings after loading each directory in data/ (SPEC 1.2). `content: null` = no content.txt, show the welcome text.",
+    "cases": [
+      {
+        "dir": "v1.4.3-light",
+        "theme": "light",
+        "fontSize": 1.2,
+        "folds": [
+          [4, 4],
+          [0, 8]
+        ],
+        "window": { "x": 120, "y": 80, "width": 600, "height": 500, "maximized": false },
+        "hideUpdateMessageFor": "1.4.4",
+        "contentStartsWith": "Shopping\n\tmilk"
+      },
+      {
+        "dir": "v1.4.3-default",
+        "theme": "system",
+        "fontSize": 1,
+        "folds": [],
+        "window": null,
+        "hideUpdateMessageFor": null,
+        "contentStartsWith": "Shopping"
+      },
+      {
+        "dir": "v1.6.0-dark",
+        "theme": "dark",
+        "fontSize": 0.8,
+        "folds": [
+          [6, 18],
+          [4, 4]
+        ],
+        "window": { "x": 0, "y": 25, "width": 800, "height": 600, "maximized": true },
+        "hideUpdateMessageFor": null,
+        "contentStartsWith": "Shopping"
+      },
+      {
+        "dir": "empty",
+        "theme": "system",
+        "fontSize": 1,
+        "folds": [],
+        "window": null,
+        "hideUpdateMessageFor": null,
+        "content": null
+      },
+      {
+        "dir": "broken",
+        "about": "Invalid settings fall back to defaults; content is still loaded.",
+        "theme": "system",
+        "fontSize": 1,
+        "folds": [],
+        "window": null,
+        "hideUpdateMessageFor": null,
+        "contentStartsWith": "still readable"
+      }
+    ]
+  }
+}

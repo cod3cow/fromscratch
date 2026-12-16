@@ -1,14 +1,16 @@
-# Dependencies
-node_modules
+# Generated output from 1.x checkouts
+/node_modules/
+/dist/
 
 # Build output
-dist
 release
+/linux/build/
+/macos/build/
+xcuserdata/
 
 # Logs and caches
 *.log
-npm-debug.log*
-.eslintcache
+__pycache__/
 
 # OS / editors
 .DS_Store

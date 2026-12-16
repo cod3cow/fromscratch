@@ -1,209 +1,146 @@
-# FromScratch – notes for developers and coding agents
+# FromScratch developer notes
 
-This file is the hand-over document for this fork. It records the current state, the decisions behind
-it and the non-obvious pitfalls, so work can continue on any machine (macOS or Linux) without prior
-context. Keep it up to date when something here changes.
+FromScratch 2 is a native autosaving scratchpad for macOS 13+ on Apple Silicon and x86_64 Linux.
+The macOS app uses Swift and AppKit. The Linux app uses Vala, GTK4, libadwaita and GtkSourceView 5.
+The shared application identifier is `eco.schmidt.FromScratch`. These are the supported platforms.
 
-## What this is
-
-FromScratch is a tiny autosaving scratchpad (Electron + React + CodeMirror 5). This repository is a fork
-of [kilian/fromscratch](https://github.com/kilian/fromscratch) (last upstream release 1.4.3, 2019),
-modernized in 2026 to run on current and future macOS versions and on Linux.
-
-- Repository: `cod3cow/fromscratch` (git remote `origin`; `upstream` points to kilian/fromscratch, kept
-  only for reference). Detaching the GitHub fork relation was requested on 2026-12-14 (pending);
-  upstream is inactive since 2019. Maintainer: Alexander Schmidt <alexander@schmidt.eco> (package.json `author`, deb
-  `maintainer`); Kilian Valkhof stays credited as `contributors`, in LICENSE and in the README.
-- Bundle identifier: `eco.schmidt.FromScratch`
-- Supported: macOS 12+ on **Apple Silicon only**, 64-bit Linux (x86_64). **Windows is not supported**
-  and should not be re-added.
+Alexander Schmidt <alexander@schmidt.eco> maintains `cod3cow/fromscratch`. Kilian Valkhof created the
+original FromScratch.
+The `v1.6.0` tag contains the last Electron-based version and its release tooling.
+Use `shared/SPEC.md` as the source of truth for editor behaviour and 1.x compatibility.
 
 ## Layout
 
 ```
-src/main/index.js        Electron main process: window, menu, shortcuts, storage, IPC, update check
-src/preload/index.js     contextBridge API exposed to the renderer as window.fromscratch
-src/renderer/            React UI (index.jsx, components/), Sass styles, Fira Code fonts, index.html
-scripts/build.mjs        esbuild bundler (main, preload, renderer + Sass plugin) -> dist/
-scripts/smoke-test.mjs   launches the built app with a throwaway data dir, waits for the editor
-scripts/release-macos.sh local signed + notarized macOS build, uploaded to the GitHub release
-electron-builder.config.cjs  packaging (dmg/zip arm64, AppImage/deb), signing logic
-build/entitlements.mac.plist hardened-runtime entitlements (allow-jit)
-.github/workflows/ci.yml      lint + smoke test + packaging on macOS and Ubuntu for PRs/master
-.github/workflows/release.yml tag v*.*.* -> build both platforms -> draft GitHub release
-.github/dependabot.yml   monthly grouped npm + Actions updates (CodeMirror/ESLint majors ignored)
+macos/FromScratch/                  Swift/AppKit app and localized strings
+macos/Tests/                        XCTest and a portable launch test
+macos/package.sh                    Local DMG and ZIP build, signing and notarization
+macos/release.sh                    Build and upload notarized macOS assets to a draft
+linux/src/                          Vala/GTK app
+linux/data/                         Desktop and AppStream metadata
+linux/po/                           gettext translations
+linux/eco.schmidt.FromScratch.json  GNOME 50 Flatpak manifest
+linux/package.sh                    Flatpak build and bundle
+linux/tests/                        GLib tests, X11 and installed Flatpak smoke tests
+shared/fixtures/                    1.x data directories and shared logic test cases
+shared/fonts/                       Fira Code Regular and Retina with the OFL
+shared/{en,de}.lproj/               Shared localized welcome notes
+.github/workflows/native-ci.yml     Native checks on pull requests and default-branch pushes
+.github/workflows/flatpak.yml       Reusable x86_64 Flatpak build and smoke test
+.github/workflows/release.yml       Tagged Flatpak build and draft GitHub release
 ```
 
-## Commands
+## Build and test
+
+On macOS install Xcode. Build, test and launch with a temporary profile from the repository root.
 
 ```sh
-npm ci                     # install (Node >= 22.12, Node 26 LTS recommended; CI uses 26)
-npm start                  # build + run
-npm run dev                # watch build, auto-reload, devtools, data in ~/.fromscratch/dev
-npm run lint               # ESLint 9 flat config + prettier --check (npm run format to fix)
-npm run smoke-test         # build + launch real app headless-ish; headless Linux: xvfb-run -a npm run smoke-test
-npm run package-linux      # release/*.AppImage, *.deb   (works on Linux and macOS)
-npm run package-macos      # release/*.dmg, *.zip        (macOS only)
-npm run release-macos      # macOS only: notarized build -> upload to existing GitHub release
+xcodebuild -project macos/FromScratch.xcodeproj -scheme FromScratch -derivedDataPath macos/build test
+swift macos/Tests/portable-smoke.swift macos/build/Build/Products/Debug/FromScratch.app/Contents/MacOS/FromScratch
+macos/build/Build/Products/Debug/FromScratch.app/Contents/MacOS/FromScratch --portable /tmp/fromscratch-macos
 ```
 
-`FROMSCRATCH_SMOKE_SCREENSHOT=/path/out.png` makes the smoke test save a screenshot (best effort; it
-fails silently on GPU-less machines). On macOS the screenshot shows only the web layer, not the
-vibrancy behind it.
+On Linux install Meson 1.3+, a C compiler, Vala, gettext, GTK 4.14+, libadwaita 1.6+, GtkSourceView 5,
+JSON-GLib, Fontconfig and PangoCairo development packages. Add `gtk4-x11` and `x11` for X11 window
+positioning. The smoke test also needs Python 3, Xvfb, xdotool and D-Bus.
 
-## Architecture decisions (and why)
+```sh
+meson setup linux/build linux
+meson compile -C linux/build
+meson test -C linux/build --print-errorlogs
+dbus-run-session -- xvfb-run -a python3 linux/tests/smoke-test.py linux/build/fromscratch
+linux/build/fromscratch --portable /tmp/fromscratch-linux
+```
 
-- **esbuild + Dart Sass instead of webpack/Babel 6/node-sass.** The 2019 toolchain no longer builds with
-  current Node. Everything (including React, CodeMirror, node-localstorage) is bundled, so all npm
-  packages are devDependencies and the packaged app.asar is < 1 MB.
-- **Security model:** `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`. The renderer
-  only talks to main via the small API in `src/preload/index.js`; main validates the sender and the
-  allowed storage keys. CSP in `src/renderer/index.html`. Do not reintroduce `remote` or node access in
-  the renderer.
-- **Shortcuts** are handled in main via `webContents.on('before-input-event')` (`handleShortcut`), not
-  `globalShortcut` (which grabbed keys system-wide in the old version). `preventDefault()` there also
-  suppresses the duplicate menu accelerator. Menu accelerators are display-only for these actions.
-  Editor-level keys (fold, checkbox, search, swap lines) live in CodeMirror `extraKeys` in
-  `FromScratch.jsx`.
-- **macOS window:** `titleBarStyle: 'hidden'`, `vibrancy: 'under-window'`, transparent background.
-  Light/dark is applied via `nativeTheme.themeSource` (drives vibrancy material and traffic lights);
-  the renderer follows via `prefers-color-scheme` (no JS involved).
-- **Theming:** main owns the theme (`theme`: `system` | `light` | `dark`, default `system`) and sets
-  `nativeTheme.themeSource`; Cmd/Ctrl+I flips the shown appearance and lands on `system` when that
-  matches the OS. Colours are CSS custom properties in `styles/_variables.scss` (neutral light + dark
-  set modelled on the macOS label colour / libadwaita, derived tones via `color-mix`, translucent so
-  they work over vibrancy). The system accent colour
-  (macOS `systemPreferences.getAccentColor()`, Linux XDG portal `org.freedesktop.appearance
-  accent-color` via `gdbus`, re-read on window focus) is sent to the renderer and set as `--accent`
-  (cursor, selection, search). Terminal colour schemes were considered and rejected: they belong to
-  each terminal app, there is no system API for them.
-- **Text inset:** `--text-inset` (20px, same as the macOS widget margin and `trafficLightPosition`
-  {20, 20}, so the close button sits above the text start) is shared by lines, fold gutter and
-  search bar. The line padding rule needs `pre.CodeMirror-line` to beat CodeMirror's own
-  `padding: 0 4px`.
-- **Linux window association:** `desktopName: fromscratch.desktop` in package.json plus
-  `linux.syncDesktopName` make the window's WM_CLASS / Wayland app_id, the installed .desktop file
-  name and `StartupWMClass` all `fromscratch` (verified with xprop under Xvfb). Before that,
-  `StartupWMClass=FromScratch` never matched the real WM_CLASS. Don't rename either without the other.
-- **Linux window:** normal frame. `titleBarStyle: 'hidden'` must stay macOS-only – on Linux it creates
-  a frameless, unmovable window.
-- **Data compatibility:** notes in `~/.fromscratch/content.txt`, settings as node-localstorage
-  `JSONStorage` files next to it (`fontSize`, `lightTheme`, `folds`, `windowstate`,
-  `hideUpdateMessage`), identical to upstream 1.4.3 – keep it that way. Added since: `theme`; without
-  it, `lightTheme: true` maps to `light`, anything else to `system`. `lightTheme` is still written
-  (resolved appearance) for older versions. `--portable [dir]` still works.
-- **Single instance per data location:** `requestSingleInstanceLock()` is scoped to the `userData`
-  directory, so it is taken *after* `getDataLocation()`. Portable instances and `npm run dev`
-  (userData `FromScratch-dev`) therefore run next to an installed FromScratch, and the smoke test works
-  while the installed app is open.
-- **CodeMirror 5** is kept (maintenance mode, stable). Migrating to CodeMirror 6 would be a rewrite of
-  folding, search UI and key handling – a separate project.
-- **CSS order matters:** CodeMirror CSS is imported in `index.jsx` before `app.scss`; the editor theme
-  is loaded *last* via `meta.load-css("cm-theme")` at the end of `app.scss`.
-- **Update check** (`checkForUpdates` in main): GitHub API `releases/latest` of `cod3cow/fromscratch`,
-  tag format `vX.Y.Z`. Drafts and prereleases are ignored, so only *published* releases trigger the
-  in-app banner. Clicking it opens the latest release page.
+Debug builds default to `~/.fromscratch/dev`. Xcode Release and Meson `--buildtype=release` use
+`~/.fromscratch`. Use separate portable directories for tests or when running alongside 1.x.
 
-## Releasing
+The GitHub Linux job builds with the GNOME SDK and runs the Meson tests. It installs the resulting
+bundle, opens a copied 1.6 fixture and verifies that it saves under X11. The Apple Silicon job runs
+XCTest and the portable launch test. A headless Sway test with XWayland disabled also verified
+fullscreen, Find dismissal and saving a 1.6 fixture. That Wayland test ran in Docker with x86_64
+emulation on ARM and its Seccomp filter disabled.
 
-1. Bump the version: `npm version patch --no-git-tag-version` (or minor/major), commit.
-2. Tag and push: `git tag -s vX.Y.Z -m "FromScratch X.Y.Z" && git push origin master --follow-tags`.
-   The tag must be annotated: `--follow-tags` skips lightweight tags, and with `tag.gpgsign = true`
-   (as on the maintainer's Mac) a plain `git tag vX.Y.Z` fails with "no tag message?". Use `-a`
-   instead of `-s` where no signing key is set up.
-3. `release.yml` verifies tag == package.json version, runs lint + smoke tests, builds both
-   platforms and creates a **draft** release with all files. If the macOS job fails or never gets a
-   runner (GitHub's Apple Silicon runners had capacity problems on 2026-11-30: jobs were cancelled
-   after 15 min with "not acquired by Runner"), the draft is still created with the Linux files and a
-   warning; add the macOS files with `npm run release-macos` on a Mac.
-4. **macOS build – the standard path is local:** on the Mac, run `npm run release-macos`. It builds,
-   signs (default identity `Alexander Schmidt (46G968G89X)`, override with `CSC_NAME`), notarizes via
-   the `fromscratch` keychain profile, verifies with Gatekeeper, uploads DMG + ZIP to the draft and
-   removes the "macOS build missing" warning from the notes. It adds `--use-system-ca` to
-   `NODE_OPTIONS` itself (corporate TLS proxy) and strips a `Developer ID Application: ` prefix from
-   `CSC_NAME` (electron-builder rejects it). Takes ~5 min, notarization included.
-   CI signing/notarization (release.yml only – ci.yml always builds ad-hoc) uses the secrets
-   `MAC_CERTIFICATE_P12_BASE64`, `MAC_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`,
-   `APPLE_TEAM_ID`. All five are set and **signing works in CI**, but notarization fails with
-   `HTTP 401 Invalid credentials` (seen with v1.6.0, 2026-12-14): the app-specific password is no
-   longer valid. Fixing it was deliberately skipped, so the macOS release job is expected to fail
-   until a new app-specific password is stored (test it first with `xcrun notarytool history
-   --apple-id … --team-id 46G968G89X --password …`, then `gh secret set APPLE_APP_SPECIFIC_PASSWORD`).
-5. Review the draft on GitHub and publish it.
+## Data and platform details
 
-From Linux you can do steps 1–3 and 5; step 4 (notarized macOS build) needs a Mac, or valid CI
-secrets – then the release workflow signs and notarizes on the GitHub macOS runner and a release can
-be done entirely from Linux. The secrets can be set from any machine with
-`gh secret set <NAME> --repo cod3cow/fromscratch`; only exporting the certificate (.p12, including its
-private key) has to happen where the key lives – it was created in the login keychain of the Mac used in
-2026-11. If that key is lost, create a new Developer ID certificate (a CSR can also be made with
-`openssl` on Linux) and update `MAC_CERTIFICATE_P12_BASE64`/`MAC_CERTIFICATE_PASSWORD`.
+- **Data compatibility.** The note is `content.txt` in `~/.fromscratch`. Settings are individual JSON
+  files in the 1.x node-localstorage format. Both apps read and write `folds`, `fontSize`,
+  `windowstate`, `theme` and `lightTheme`. macOS also handles `hideUpdateMessage`. A missing
+  `theme` with legacy `lightTheme: true` selects light mode. Continue writing the resolved
+  `lightTheme` for older versions.
+- **Autosave and locking.** Each data directory has its own advisory lock. Text and folds are written
+  in that order through the same background queue. Edits debounce for 300 ms and flush on close,
+  quit or loss of focus. An edit is required before a fresh profile writes the welcome note.
+- **Folding.** AppKit uses TextKit 1 null glyphs and keeps the full text storage for native Copy and
+  Find. GTK hides child lines when a following line exists and explicitly includes invisible text in
+  Copy, Cut and autosave. Fold positions use the 1.x CR/LF line boundaries and UTF-16 offsets.
+  The original probes are in `prototype/folding:shared/folding-prototype.md`.
+- **Search.** macOS uses the native find bar. Linux searches an untagged buffer and maps selections
+  by character offset. Replace All uses 1.x's `$0` through `$9` substitution syntax and replays
+  changes as a single undo group, preserving folds outside the replaced ranges.
+- **Appearance and language.** AppKit follows `NSApp.appearance` and uses under-window vibrancy.
+  Increase Contrast or Reduce Transparency selects an opaque editor background. GTK follows
+  Adwaita and the system accent. Both register their bundled Fira Code privately. AppKit compiles
+  `Localizable.xcstrings`. Meson installs the Linux gettext catalog under `localedir`. Both apps
+  select the welcome note and UI strings using the system language.
+- **Window state.** Geometry writes debounce for 250 ms and preserve normal bounds in fullscreen
+  and maximized mode. AppKit converts 1.x's top-left coordinates. X11 can restore and sample
+  positions. Wayland preserves the saved x/y values and uses GTK's restorable size. The Wayland
+  app ID matches the desktop filename. `StartupWMClass=fromscratch` matches the X11 window.
+- **Updates.** macOS queries the latest published GitHub release five seconds after launch and
+  on demand. The banner opens the specific release. Dismissal persists its version. Linux updates
+  are managed by the package manager.
 
-## macOS signing & notarization – what we learned
+## Packaging
 
-- Developer ID team: `46G968G89X` (individual membership; public value, embedded in every signed app).
-- `electron-builder.config.cjs`: with `CSC_LINK` or `CSC_NAME` set → Developer ID signing + hardened
-  runtime; otherwise ad-hoc signing (`identity: '-'`, hardened runtime off). electron-builder has **no**
-  automatic ad-hoc fallback; an unsigned arm64 app is reported as "damaged" by macOS.
-- Notarization runs automatically when credentials are present. Locally we use a notarytool keychain
-  profile named `fromscratch` → set only `APPLE_KEYCHAIN_PROFILE=fromscratch`. **Do not set
-  `APPLE_KEYCHAIN`**: pointing it at `login.keychain-db` makes notarytool fail with "No Keychain password
-  item found", because `store-credentials` saves to the default location.
-- If notarytool suddenly cannot find the profile, a keychain access prompt probably timed out; run
-  `xcrun notarytool history --keychain-profile fromscratch` in the foreground and click "Always Allow".
-- A freshly created Developer ID certificate may show up but not be a *valid* identity
-  (`security find-identity -v -p codesigning` empty) until Apple's intermediate
-  "Developer ID Certification Authority G2" is in the keychain
-  (https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer).
-- Verify a build: `spctl -a -vvv -t exec release/mac-arm64/FromScratch.app` →
-  `accepted, source=Notarized Developer ID`; `xcrun stapler validate …`.
-- Only the Account Holder can create Developer ID certificates; a new Program License Agreement must be
-  accepted before Apple allows it.
+`macos/package.sh` builds a Developer ID signed, notarized arm64 DMG and ZIP in `release/native/`.
+`macos/package.sh --adhoc` builds local test packages in `release/native/adhoc/`. The ZIP contains
+the stapled app. The DMG is signed and stapled separately.
 
-## Environment pitfalls
+On x86_64 Linux, install Flatpak and flatpak-builder. Run these commands from the repository root.
 
-- **npm ≥ 11 install-script approval:** `package.json` → `allowScripts` allows `esbuild` and denies
-  `electron-winstaller` / `@parcel/watcher` (not needed). Electron itself downloads its binary lazily on
-  first use (`node_modules/electron/install.js`).
-- **TLS-inspecting corporate proxies:** Node does not use the OS certificate store by default, so the
-  Electron/electron-builder downloads fail with `SELF_SIGNED_CERT_IN_CHAIN`. Use
-  `NODE_OPTIONS=--use-system-ca` (or `NODE_EXTRA_CA_CERTS=/path/ca.pem`). Never disable TLS checks.
-- **Linux runtime libraries** (Debian/Ubuntu, if missing): `libgtk-3-0 libnss3 libasound2 libgbm1
-  libxss1 libxtst6` (on Ubuntu 24.04+ `libasound2t64`); `xvfb` for headless smoke tests.
-- **Ubuntu 23.10+ / AppArmor:** running Electron from `node_modules` may abort with "The SUID sandbox
-  helper binary was found, but is not configured correctly". Fix for development:
-  `sudo chown root:root node_modules/electron/dist/chrome-sandbox && sudo chmod 4755 node_modules/electron/dist/chrome-sandbox`.
-  (Installed .deb packages handle this themselves.) Not yet verified on a real desktop.
-- **Linux in Docker** (as used for testing): pass `--no-sandbox` when running as root; D-Bus errors in
-  the log are harmless.
-- **GitHub macOS runners** occasionally never get assigned; the job then shows as *cancelled* with no
-  steps or logs. Just re-run it (`gh run rerun <id> --failed`).
-- `npm audit` reports `tar`, `glob` and `minimatch` advisories inside electron-builder (latest 26.18
-  as of 2026-12) – build tooling only, not shipped in the app. `npm audit fix --force` would downgrade
-  electron-builder; don't.
-- **ESLint 10** is out but `eslint-plugin-react` 7.37 only declares support up to ESLint 9; stay on 9
-  until it does. Prettier formats code only – Markdown is hand-wrapped and listed in `.prettierignore`.
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+linux/package.sh
+flatpak install --user release/native/FromScratch-2.0.0-x86_64.flatpak
+```
 
-## Status (2026-12-14)
+The manifest packages both languages and uses Wayland with X11 fallback, IPC for X11 and
+`~/.fromscratch:create` for compatible data. It has no network permission. Meson installs the
+desktop entry, AppStream metadata, app icon and licenses. `FROMSCRATCH_RELEASE_DIR` overrides
+the output directory for local package builds.
 
-Done and verified:
-- Modernization (Electron 45, React 19, esbuild, Sass modules), lint clean
-- Smoke tests on macOS arm64 and Linux arm64/x86_64 (Docker + Xvfb); CI green on macOS and Ubuntu
-- Existing upstream data loads correctly (content, light theme, font size, folds)
-- Signed + notarized macOS build installed locally in `/Applications`
-- AppImage + deb build; installed .deb launches
-- **v1.5.0 released** (2026-11-30): Linux packages from the release workflow, macOS DMG/ZIP built and
-  notarized locally (GitHub had no macOS runner); all five signing secrets are set in the repository
-- **v1.6.0** (2026-12-14): system theme + accent colour; macOS built locally with
-  `npm run release-macos` because CI notarization failed with HTTP 401
-- Cleanup (2026-12-14): dependencies and Actions updated, Node 26 in CI, Dependabot, Prettier in
-  lint, own maintainer/author, upstream FUNDING/issue template and Windows icon removed, issues
-  enabled, About website → latest release
+## Release
 
-Open:
-- Test on a real Linux desktop, including Wayland, the AppArmor sandbox note above, and that
-  light/dark and the accent colour follow GNOME/KDE settings (portal path not yet verified)
-- CI notarization: `APPLE_APP_SPECIFIC_PASSWORD` is invalid (HTTP 401); deliberately not fixed, local
-  `npm run release-macos` is the standard path (see Releasing, step 4)
-- macOS 27 marks `hdiutil attach/detach` as deprecated (in favour of `diskutil image`); electron-builder's
-  DMG step uses hdiutil, so DMG builds may break on a future macOS until electron-builder adapts
+1. Set the same version in the Mac project's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`,
+   the Linux Meson project and the AppStream release entry. Set the AppStream release date and
+   merge the tested release commit.
+2. From that commit, create and push a signed annotated tag such as `v2.0.0`.
+
+   ```sh
+   git tag -s v2.0.0 -m "FromScratch 2.0.0"
+   git push origin refs/tags/v2.0.0
+   ```
+
+3. **Native Release** builds and tests the tagged Flatpak on x86_64. It creates a GitHub draft
+   only when the packaged version matches the tag. This job uses the same Flatpak workflow
+   as Native CI.
+4. On an Apple Silicon Mac with the Developer ID identity, notarytool profile and authenticated
+   GitHub CLI, check out the tagged commit and run `macos/release.sh v2.0.0`. The script verifies
+   the tag on GitHub, builds fresh notarized assets and uploads them to the draft.
+5. Review the release notes and the three assets on GitHub. Publish the draft after review.
+
+### Developer ID and notarization
+
+The default signing identity is `Alexander Schmidt (46G968G89X)`. Set `CSC_NAME` to select
+another Developer ID Application identity. The native app uses hardened runtime. The login
+keychain profile defaults to `fromscratch`. Set `APPLE_KEYCHAIN_PROFILE` to override it. Leave
+`APPLE_KEYCHAIN` unset so notarytool searches its default keychain.
+
+Use `security find-identity -v -p codesigning` to check the identity. Apple’s Developer ID G2
+intermediate certificate may be needed before macOS recognises it. If a keychain prompt timed out,
+run `xcrun notarytool history --keychain-profile fromscratch` in the foreground and allow access.
+
+Verify the app with `spctl --assess --type exec -vv FromScratch.app` and
+`xcrun stapler validate FromScratch.app`. Verify the DMG with `xcrun stapler validate` as well.
+macOS 27 deprecates `hdiutil` image commands. The local package script uses them while available.

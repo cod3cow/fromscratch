@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>eco.schmidt.FromScratch</id>
+  <name>FromScratch</name>
+  <summary>Autosaving scratchpad for plain text</summary>
+  <summary xml:lang="de">Notizzettel mit automatischer Speicherung</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>FromScratch keeps a single plain-text note and saves it as you type. Use indentation to organise longer notes, fold sections, or turn lines into checkboxes.</p>
+    <p xml:lang="de">FromScratch speichert deine Textnotiz beim Schreiben automatisch. Mit Einzügen kannst du längere Notizen gliedern, Abschnitte einklappen oder Zeilen mit Kontrollkästchen versehen.</p>
+  </description>
+  <developer id="eco.schmidt">
+    <name>Alexander Schmidt</name>
+  </developer>
+  <url type="homepage">https://github.com/cod3cow/fromscratch</url>
+  <url type="bugtracker">https://github.com/cod3cow/fromscratch/issues</url>
+  <launchable type="desktop-id">eco.schmidt.FromScratch.desktop</launchable>
+  <provides>
+    <binary>fromscratch</binary>
+  </provides>
+  <translation type="gettext">fromscratch</translation>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2.0.0" type="stable" date="2026-12-16"/>
+  </releases>
+</component>

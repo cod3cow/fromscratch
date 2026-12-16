@@ -1,0 +1,275 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: FromScratch 2.0.0\n"
+"PO-Revision-Date: 2026-12-16 15:51+0100\n"
+"Last-Translator: FromScratch contributors\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: shortcuts.ui:8 src/editor.vala:102
+msgid "Keyboard Shortcuts"
+msgstr "Tastaturkürzel"
+
+#: shortcuts.ui:11
+msgid "Editing"
+msgstr "Bearbeiten"
+
+#: shortcuts.ui:15
+msgid "Copy indentation to a new line"
+msgstr "Einzug in die neue Zeile übernehmen"
+
+#: shortcuts.ui:21
+msgid "Indent / Unindent"
+msgstr "Einzug vergrössern / verkleinern"
+
+#: shortcuts.ui:27
+msgid "Move lines up / down"
+msgstr "Zeilen nach oben / unten verschieben"
+
+#: shortcuts.ui:33
+msgid "Delete lines"
+msgstr "Zeilen löschen"
+
+#: shortcuts.ui:39
+msgid "Toggle checkboxes"
+msgstr "Kontrollkästchen umschalten"
+
+#: shortcuts.ui:45
+msgid "Fold or unfold"
+msgstr "Abschnitt ein- oder ausklappen"
+
+#: shortcuts.ui:51
+msgid "Go to start / end of note"
+msgstr "Zum Anfang / Ende der Notiz springen"
+
+#: shortcuts.ui:57
+msgid "Go to line"
+msgstr "Zu einer Zeile springen"
+
+#: shortcuts.ui:63
+msgid "Cut / Copy / Paste"
+msgstr "Ausschneiden / Kopieren / Einfügen"
+
+#: shortcuts.ui:69
+msgid "Select all"
+msgstr "Alles auswählen"
+
+#: shortcuts.ui:75
+msgid "Undo / Redo"
+msgstr "Rückgängig / Wiederholen"
+
+#: shortcuts.ui:82
+msgid "Find and Replace"
+msgstr "Suchen und ersetzen"
+
+#: shortcuts.ui:86 src/editor-search.vala:42 src/editor-search.vala:43
+msgid "Find"
+msgstr "Suchen"
+
+#: shortcuts.ui:92
+msgid "Next / previous match in Find"
+msgstr "Nächster / vorheriger Treffer"
+
+#: shortcuts.ui:98 src/editor-search.vala:70
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: shortcuts.ui:104
+msgid "Replace all"
+msgstr "Alle ersetzen"
+
+#: shortcuts.ui:110
+msgid "Close Find"
+msgstr "Suche schliessen"
+
+#: shortcuts.ui:117
+msgid "Appearance and Window"
+msgstr "Erscheinungsbild und Fenster"
+
+#: shortcuts.ui:121
+msgid "Increase font size"
+msgstr "Schriftgrösse erhöhen"
+
+#: shortcuts.ui:127
+msgid "Decrease / Reset font size"
+msgstr "Schriftgrösse verkleinern / zurücksetzen"
+
+#: shortcuts.ui:133
+msgid "Toggle light / dark"
+msgstr "Zwischen Hell und Dunkel wechseln"
+
+#: shortcuts.ui:139
+msgid "Toggle fullscreen"
+msgstr "Vollbild umschalten"
+
+#: shortcuts.ui:145
+msgid "Leave fullscreen"
+msgstr "Vollbild verlassen"
+
+#: shortcuts.ui:151
+msgid "Confirm autosave"
+msgstr "Automatisches Speichern bestätigen"
+
+#: shortcuts.ui:157
+msgid "Close / Quit"
+msgstr "Schliessen / Beenden"
+
+#: shortcuts.ui:163
+msgid "Show / Hide Keyboard Shortcuts"
+msgstr "Tastaturkürzel ein- / ausblenden"
+
+#: src/editor-search.vala:50
+msgid "Enter a search term"
+msgstr "Gib einen Suchbegriff ein"
+
+#: src/editor-search.vala:61
+msgid "Find previous"
+msgstr "Vorherigen Treffer suchen"
+
+#: src/editor-search.vala:62
+msgid "Find next"
+msgstr "Nächsten Treffer suchen"
+
+#: src/editor-search.vala:65 src/editor-search.vala:66
+msgid "Replace with"
+msgstr "Ersetzen durch"
+
+#: src/editor-search.vala:71
+msgid "Skip"
+msgstr "Überspringen"
+
+#: src/editor-search.vala:72
+msgid "Replace All"
+msgstr "Alle ersetzen"
+
+#: src/editor-search.vala:73
+msgid "Stop"
+msgstr "Stopp"
+
+#: src/editor-search.vala:172 src/editor-search.vala:200
+msgid "No match found"
+msgstr "Kein Treffer"
+
+#: src/editor-search.vala:186
+msgid "No other matches"
+msgstr "Keine weiteren Treffer"
+
+#: src/editor-search.vala:202
+#, c-format
+msgid "%u replaced"
+msgstr "%u Treffer ersetzt"
+
+#: src/editor.vala:89
+msgid "Follow System"
+msgstr "Systemeinstellung übernehmen"
+
+#: src/editor.vala:90
+msgid "Light"
+msgstr "Hell"
+
+#: src/editor.vala:91
+msgid "Dark"
+msgstr "Dunkel"
+
+#: src/editor.vala:92
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+#: src/editor.vala:94
+msgid "Increase Font Size"
+msgstr "Schrift vergrössern"
+
+#: src/editor.vala:95
+msgid "Decrease Font Size"
+msgstr "Schrift verkleinern"
+
+#: src/editor.vala:96
+msgid "Reset Font Size"
+msgstr "Schriftgrösse zurücksetzen"
+
+#: src/editor.vala:98
+msgid "Fold All"
+msgstr "Alles einklappen"
+
+#: src/editor.vala:99
+msgid "Unfold All"
+msgstr "Alles ausklappen"
+
+#: src/editor.vala:100
+msgid "Go to Line…"
+msgstr "Gehe zu Zeile…"
+
+#: src/editor.vala:101
+msgid "Full Screen"
+msgstr "Vollbild"
+
+#: src/editor.vala:104
+msgid "About FromScratch"
+msgstr "Über FromScratch"
+
+#: src/editor.vala:107
+msgid "View"
+msgstr "Ansicht"
+
+#: src/editor.vala:165
+msgid "Already saved! ;)"
+msgstr "Schon gespeichert! ;)"
+
+#: src/editor.vala:309
+msgid ""
+"Could not save your changes. FromScratch will retry after the next edit."
+msgstr "Änderungen konnten nicht gespeichert werden. FromScratch versucht es nach der nächsten Bearbeitung erneut."
+
+#: src/editor.vala:327
+msgid "Line, line:column, offset or %"
+msgstr "Zeile, Zeile:Spalte, Abstand oder %"
+
+#: src/editor.vala:329
+msgid "Go to Line"
+msgstr "Gehe zu Zeile"
+
+#: src/folding-view.vala:475
+msgid "Unfold block"
+msgstr "Abschnitt ausklappen"
+
+#: src/folding-view.vala:475
+msgid "Fold block"
+msgstr "Abschnitt einklappen"
+
+#. Translators: name of the bundled welcome note for this locale.
+#: src/main.vala:68
+msgid "welcome.txt"
+msgstr "welcome.de.txt"
+
+#: src/main.vala:74
+#, c-format
+msgid "FromScratch is already running for %s.\n"
+msgstr "Für %s läuft FromScratch bereits.\n"
+
+#: src/main.vala:79
+msgid "Could not open FromScratch"
+msgstr "FromScratch konnte nicht geöffnet werden"
+
+#: src/main.vala:80
+msgid "Close"
+msgstr "Schliessen"
+
+#: src/main.vala:96
+msgid ""
+"Usage: fromscratch [OPTION]\n"
+"  --portable [DIRECTORY]  Save in DIRECTORY (default: ./userdata).\n"
+"  -h, --help              Show this help.\n"
+"  --version               Show the version.\n"
+msgstr "Aufruf von fromscratch [OPTION]\n  --portable [ORDNER]  Im ORDNER speichern (Standard ./userdata).\n  -h, --help           Diese Hilfe anzeigen.\n  --version            Die Version anzeigen.\n"
+
+#: src/main.vala:116
+msgid "Invalid arguments. See --help.\n"
+msgstr "Ungültige Argumente. Weitere Informationen mit --help.\n"
+
+#: src/note-store.vala:55
+msgid "content.txt is not valid UTF-8 text."
+msgstr "content.txt enthält keinen gültigen UTF-8-Text."

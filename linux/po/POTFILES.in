@@ -1,0 +1,6 @@
+shortcuts.ui
+src/editor-search.vala
+src/editor.vala
+src/folding-view.vala
+src/main.vala
+src/note-store.vala

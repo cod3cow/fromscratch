@@ -1,0 +1,10 @@
+Shopping
+	milk
+	eggs
+
+Work
+	[ ] mail Kilian
+	[✓] release 1.6.0
+		notarize
+
+Café ☕ -> done

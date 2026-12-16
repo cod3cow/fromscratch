@@ -1,0 +1,24 @@
+name: Native CI
+
+on:
+  push:
+    branches: [master, main]
+    paths: ['macos/**', 'linux/**', 'shared/**', 'resources/**', 'LICENSE', '.github/workflows/**']
+  pull_request:
+    paths: ['macos/**', 'linux/**', 'shared/**', 'resources/**', 'LICENSE', '.github/workflows/**']
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and test AppKit app
+        run: xcodebuild -project macos/FromScratch.xcodeproj -scheme FromScratch -derivedDataPath macos/build -parallel-testing-enabled NO test
+      - name: Start app with a portable profile
+        run: swift macos/Tests/portable-smoke.swift macos/build/Build/Products/Debug/FromScratch.app/Contents/MacOS/FromScratch
+
+  linux:
+    uses: ./.github/workflows/flatpak.yml
