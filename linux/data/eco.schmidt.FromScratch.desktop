@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=FromScratch
+Comment=Autosaving scratchpad for plain text
+Comment[de]=Notizzettel mit automatischer Speicherung
+Exec=fromscratch
+Icon=eco.schmidt.FromScratch
+Terminal=false
+Type=Application
+Categories=Utility;TextEditor;
+Keywords=Notes;Scratchpad;Text;
+Keywords[de]=Notizen;Notizzettel;Text;
+StartupNotify=true
+StartupWMClass=fromscratch

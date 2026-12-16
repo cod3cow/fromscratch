@@ -265,6 +265,27 @@ The Linux build also needs gettext, JSON-GLib, Fontconfig and PangoCairo. X11 po
 `gtk4-x11` and `x11` are available at build time. The Linux smoke test needs Python 3, Xvfb,
 xdotool and a D-Bus session.
 
+Native distribution packages are staged in `release/native/`. `macos/package.sh` builds the
+Apple Silicon Release app, signs it with Developer ID and the hardened runtime, and notarizes the
+app and DMG with the `fromscratch` keychain profile. The ZIP contains the stapled app. Use `CSC_NAME`
+or `APPLE_KEYCHAIN_PROFILE` for another identity or profile. `macos/package.sh --adhoc` creates
+local test packages in `release/native/adhoc/`.
+
+On x86_64 Linux with Flatpak and `flatpak-builder`, configure the Flathub user remote and run the
+package script from the repository root:
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+linux/package.sh
+flatpak install --user release/native/FromScratch-2.0.0-x86_64.flatpak
+```
+
+The manifest uses the GNOME 50 runtime, Wayland with X11 fallback and access to
+`~/.fromscratch:create`. The app sandbox has no network permission. The bundle includes both
+app languages. Meson installs the AppStream metadata, desktop file, icon and licenses. The desktop
+file uses `StartupWMClass=fromscratch`, matching the GTK window's X11 class.
+`FROMSCRATCH_RELEASE_DIR` sets an alternate output directory for either script.
+
 The folding probes and run commands are in `prototype/folding:shared/folding-prototype.md`.
 AppKit uses TextKit 1 null glyphs and retains the full `NSTextStorage` for native Copy and Find.
 GTK hides complete child lines when a following line exists and reads invisible text explicitly for

@@ -42,6 +42,7 @@
 		000000000000000000000050 /* Tests UpdateRelease.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004E /* UpdateRelease.swift */; };
 		000000000000000000000052 /* App icon.icns */ = {isa = PBXBuildFile; fileRef = 000000000000000000000051 /* icon.icns */; };
 		000000000000000000000054 /* App Localizable.xcstrings */ = {isa = PBXBuildFile; fileRef = 000000000000000000000053 /* Localizable.xcstrings */; };
+		000000000000000000000059 /* App LICENSE */ = {isa = PBXBuildFile; fileRef = 000000000000000000000058 /* LICENSE */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -71,6 +72,8 @@
 		00000000000000000000004E /* UpdateRelease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateRelease.swift; sourceTree = "<group>"; };
 		000000000000000000000051 /* icon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = icon.icns; path = ../resources/icon.icns; sourceTree = "<group>"; };
 		000000000000000000000053 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		000000000000000000000057 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		000000000000000000000058 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../LICENSE; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -101,6 +104,7 @@
 				000000000000000000000042 /* FiraCode-Retina.otf */,
 				000000000000000000000045 /* OFL.txt */,
 				000000000000000000000051 /* icon.icns */,
+				000000000000000000000058 /* LICENSE */,
 				000000000000000000000007 /* data */,
 				000000000000000000000014 /* Products */,
 			);
@@ -123,6 +127,7 @@
 				00000000000000000000004B /* EditorFeedback.swift */,
 				00000000000000000000004E /* UpdateRelease.swift */,
 				000000000000000000000053 /* Localizable.xcstrings */,
+				000000000000000000000057 /* Info.plist */,
 			);
 			path = FromScratch;
 			sourceTree = "<group>";
@@ -210,6 +215,7 @@
 				000000000000000000000046 /* App OFL.txt */,
 				000000000000000000000052 /* App icon.icns */,
 				000000000000000000000054 /* App Localizable.xcstrings */,
+				000000000000000000000059 /* App LICENSE */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -314,6 +320,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CURRENT_PROJECT_VERSION = 2.0.0;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FromScratch/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = eco.schmidt.FromScratch;
@@ -328,6 +335,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CURRENT_PROJECT_VERSION = 2.0.0;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FromScratch/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = eco.schmidt.FromScratch;

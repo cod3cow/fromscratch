@@ -58,3 +58,11 @@ note_store_test = executable('note-store-test',
 test('note-store', note_store_test,
   args: [meson.current_source_dir() / '../shared/fixtures/data',
          meson.current_source_dir() / '../shared/fixtures/cases.json'])
+
+app_id = 'eco.schmidt.FromScratch'
+data_dir = get_option('datadir')
+install_data('data' / (app_id + '.desktop'), install_dir: data_dir / 'applications')
+install_data('data' / (app_id + '.metainfo.xml'), install_dir: data_dir / 'metainfo')
+install_data('../resources/icon.svg', rename: app_id + '.svg',
+  install_dir: data_dir / 'icons/hicolor/scalable/apps')
+install_data('../LICENSE', '../shared/fonts/OFL.txt', install_dir: data_dir / 'licenses/fromscratch')
