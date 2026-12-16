@@ -3,6 +3,71 @@ import XCTest
 
 final class EditorTests: XCTestCase {
   @MainActor
+  func testSaveShortcutConfirmsDurableWriteAndDismissesToast() async throws {
+    let app = NSApplication.shared
+    let menu = app.mainMenu
+    let helpMenu = app.helpMenu
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try NoteStore(directory: directory)
+    let editor = Editor(store: store, initialNote: "note")
+    defer {
+      editor.window.orderOut(nil)
+      app.mainMenu = menu
+      app.helpMenu = helpMenu
+    }
+    editor.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+    let view = try XCTUnwrap(editor.window.initialFirstResponder as? NSTextView)
+    let toast = try XCTUnwrap(editor.window.contentView?.subviews.compactMap { $0 as? SaveToast }.first)
+    let file = try XCTUnwrap(app.mainMenu?.items.compactMap(\.submenu).first { $0.title == "File" })
+    let save = try XCTUnwrap(file.item(withTitle: "Save"))
+    XCTAssertEqual(save.keyEquivalent, "s")
+    view.insertText(" changed", replacementRange: NSRange(location: 4, length: 0))
+    XCTAssertTrue(toast.isHidden)
+    XCTAssertTrue(app.sendAction(try XCTUnwrap(save.action), to: save.target, from: save))
+
+    let deadline = ContinuousClock.now + .seconds(5)
+    while toast.isHidden && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+    XCTAssertFalse(toast.isHidden)
+    XCTAssertEqual(try store.load(), "note changed")
+    let hideDeadline = ContinuousClock.now + .seconds(3)
+    while !toast.isHidden && ContinuousClock.now < hideDeadline { try await Task.sleep(for: .milliseconds(20)) }
+    XCTAssertTrue(toast.isHidden)
+  }
+
+  @MainActor
+  func testShortcutSheetOpensFromHelpAndF1DismissesIt() async throws {
+    let app = NSApplication.shared
+    let menu = app.mainMenu
+    let previousHelp = app.helpMenu
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try NoteStore(directory: directory)
+    let editor = Editor(store: store, initialNote: "note")
+    defer {
+      if let sheet = editor.window.attachedSheet { editor.window.endSheet(sheet) }
+      editor.window.orderOut(nil)
+      app.mainMenu = menu
+      app.helpMenu = previousHelp
+    }
+    editor.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+    let item = try XCTUnwrap(app.helpMenu?.item(withTitle: "Keyboard Shortcuts"))
+    let f1 = String(UnicodeScalar(NSF1FunctionKey)!)
+    XCTAssertEqual(item.keyEquivalent, f1)
+    XCTAssertTrue(app.sendAction(try XCTUnwrap(item.action), to: item.target, from: item))
+    let sheet = try XCTUnwrap(editor.window.attachedSheet as? ShortcutSheet)
+    let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+      windowNumber: sheet.windowNumber, context: nil, characters: f1, charactersIgnoringModifiers: f1,
+      isARepeat: false, keyCode: 122))
+    sheet.sendEvent(event)
+    let deadline = ContinuousClock.now + .seconds(5)
+    while editor.window.attachedSheet != nil && ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNil(editor.window.attachedSheet)
+  }
+
+  @MainActor
   func testRenderedActiveLineFollowsCaret() throws {
     _ = NSApplication.shared
     let frame = NSRect(x: 0, y: 0, width: 240, height: 100)

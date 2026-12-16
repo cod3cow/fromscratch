@@ -2,9 +2,10 @@ import AppKit
 import CoreText
 
 final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextViewDelegate {
-  let window: NSWindow
+  let window: EditorWindow
   private let textView = FoldingTextView()
   private let scrollView = NSScrollView()
+  private let saveToast = SaveToast(frame: .zero)
   private let warning = NSTextField(wrappingLabelWithString: "")
   private var autosave: Autosave!
   private var quitting = false
@@ -27,7 +28,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   }()
 
   init(store: NoteStore, initialNote: String) {
-    window = NSWindow(
+    window = EditorWindow(
       contentRect: NSRect(x: 0, y: 0, width: 550, height: 450),
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered, defer: false)
@@ -41,6 +42,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     window.toolbarStyle = .unified
     window.showsToolbarButton = false
     window.isMovableByWindowBackground = true
+    window.collectionBehavior.insert(.fullScreenPrimary)
     window.isOpaque = false
     window.backgroundColor = .clear
     window.isReleasedWhenClosed = false
@@ -103,7 +105,12 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
       content.bottomAnchor.constraint(equalTo: background.bottomAnchor)
     ])
     updateEditorInsets()
+    saveToast.attach(to: background)
     window.initialFirstResponder = textView
+    window.canExitFullscreenOnEscape = { [weak self] in
+      guard let self else { return false }
+      return !scrollView.isFindBarVisible && !textView.hasMarkedText()
+    }
 
     autosave = Autosave(store: store, readNote: { [weak self] in
       self?.textView.string ?? ""
@@ -158,7 +165,10 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     updateEditorInsets()
     saveWindow()
   }
-  func windowWillEnterFullScreen(_ notification: Notification) { inFullscreen = true }
+  func windowWillEnterFullScreen(_ notification: Notification) {
+    saveWindow()
+    inFullscreen = true
+  }
   func windowDidExitFullScreen(_ notification: Notification) {
     inFullscreen = false
     saveWindow()
@@ -282,6 +292,27 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     }
   }
 
+  @objc private func confirmAutosave(_ sender: Any?) {
+    guard !quitting else { return }
+    autosave.flush { [weak self] success in
+      guard let self, !quitting, success else { return }
+      saveToast.show()
+    }
+  }
+
+  @objc private func toggleKeyboardShortcuts(_ sender: Any?) {
+    if let sheet = window.attachedSheet {
+      if sheet is ShortcutSheet { window.endSheet(sheet) }
+      return
+    }
+    let sheet = ShortcutSheet()
+    sheet.dismiss = { [weak window, weak sheet] in
+      guard let window, let sheet, window.attachedSheet === sheet else { return }
+      window.endSheet(sheet)
+    }
+    window.beginSheet(sheet)
+  }
+
   @objc private func promptForLine(_ sender: Any?) {
     guard window.attachedSheet == nil else { return }
     let position = textView.cursorPosition
@@ -314,6 +345,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
 
     let fileItem = NSMenuItem()
     let fileMenu = NSMenu(title: "File")
+    fileMenu.addItem(withTitle: "Save", action: #selector(confirmAutosave(_:)), keyEquivalent: "s").target = self
     fileMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
     fileItem.submenu = fileMenu
     menu.addItem(fileItem)
@@ -381,8 +413,28 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
       keyEquivalent: "").target = textView
     viewMenu.addItem(withTitle: "Unfold All", action: #selector(FoldingTextView.unfoldAll(_:)),
       keyEquivalent: "").target = textView
+    viewMenu.addItem(.separator())
+    let fullscreen = viewMenu.addItem(withTitle: "Enter Full Screen",
+      action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+    fullscreen.keyEquivalentModifierMask = [.command, .control]
+    fullscreen.target = window
+    let f11 = viewMenu.addItem(withTitle: "Toggle Full Screen",
+      action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: String(UnicodeScalar(NSF11FunctionKey)!))
+    f11.keyEquivalentModifierMask = []
+    f11.target = window
+    f11.isHidden = true
+    f11.allowsKeyEquivalentWhenHidden = true
     viewItem.submenu = viewMenu
     menu.addItem(viewItem)
+    let helpItem = NSMenuItem()
+    let helpMenu = NSMenu(title: "Help")
+    let shortcuts = helpMenu.addItem(withTitle: "Keyboard Shortcuts",
+      action: #selector(toggleKeyboardShortcuts(_:)), keyEquivalent: String(UnicodeScalar(NSF1FunctionKey)!))
+    shortcuts.keyEquivalentModifierMask = []
+    shortcuts.target = self
+    helpItem.submenu = helpMenu
+    menu.addItem(helpItem)
     NSApp.mainMenu = menu
+    NSApp.helpMenu = helpMenu
   }
 }

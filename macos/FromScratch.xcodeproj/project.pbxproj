@@ -36,6 +36,8 @@
 		000000000000000000000046 /* App OFL.txt */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* OFL.txt */; };
 		000000000000000000000049 /* App EditorAppearance.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000048 /* EditorAppearance.swift */; };
 		00000000000000000000004A /* Tests EditorAppearance.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000048 /* EditorAppearance.swift */; };
+		00000000000000000000004C /* App EditorFeedback.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004B /* EditorFeedback.swift */; };
+		00000000000000000000004D /* Tests EditorFeedback.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004B /* EditorFeedback.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -60,6 +62,7 @@
 		000000000000000000000042 /* FiraCode-Retina.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = FiraCode-Retina.otf; path = ../shared/fonts/FiraCode-Retina.otf; sourceTree = "<group>"; };
 		000000000000000000000045 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = OFL.txt; path = ../shared/fonts/OFL.txt; sourceTree = "<group>"; };
 		000000000000000000000048 /* EditorAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EditorAppearance.swift; path = EditorAppearance.swift; sourceTree = "<group>"; };
+		00000000000000000000004B /* EditorFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFeedback.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -108,6 +111,7 @@
 				00000000000000000000003C /* Preferences.swift */,
 				00000000000000000000003F /* WindowPlacement.swift */,
 				000000000000000000000048 /* EditorAppearance.swift */,
+				00000000000000000000004B /* EditorFeedback.swift */,
 			);
 			path = FromScratch;
 			sourceTree = "<group>";
@@ -224,6 +228,7 @@
 				00000000000000000000003D /* App Preferences.swift */,
 				000000000000000000000040 /* App WindowPlacement.swift */,
 				000000000000000000000049 /* App EditorAppearance.swift */,
+				00000000000000000000004C /* App EditorFeedback.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -243,6 +248,7 @@
 				00000000000000000000003E /* Tests Preferences.swift */,
 				000000000000000000000041 /* Tests WindowPlacement.swift */,
 				00000000000000000000004A /* Tests EditorAppearance.swift */,
+				00000000000000000000004D /* Tests EditorFeedback.swift */,
 				000000000000000000000033 /* Tests FoldingTests.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

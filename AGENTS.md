@@ -227,6 +227,12 @@ the font. AppKit keeps the unified title-bar area clear, including at low zoom, 
 under-window vibrancy with a 35% tint. Increase Contrast or Reduce Transparency selects an opaque
 background. GTK uses a flat Adwaita header and an opaque note background.
 
+Both apps toggle native fullscreen with F11 and leave it with Escape after closing the active
+search or dialog. macOS also uses Ctrl+Cmd+F. Cmd/Ctrl+S flushes autosave and shows a one-second
+confirmation at the bottom centre once the note is saved. F1 toggles the shortcut overview.
+On macOS it opens as a Help menu sheet, and Linux uses the GTK shortcuts window with Ctrl+? as
+an additional shortcut.
+
 Run from the repository root:
 
 ```sh

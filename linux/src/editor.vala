@@ -4,6 +4,9 @@ class Editor : Adw.ApplicationWindow {
   private EditorSearch search;
   private Gtk.MenuButton menu;
   private Gtk.Popover? jump_popover;
+  private Gtk.ShortcutsWindow? shortcuts_window;
+  private Adw.ToastOverlay toasts;
+  private Adw.Toast? save_toast;
   private Gtk.Label warning;
   private Autosave autosave;
   private WindowPlacement placement;
@@ -55,6 +58,9 @@ class Editor : Adw.ApplicationWindow {
     add_editor_action ("increase-font", () => apply_font (font_scale + 0.1));
     add_editor_action ("decrease-font", () => apply_font (font_scale - 0.1));
     add_editor_action ("reset-font", () => apply_font (1));
+    add_editor_action ("save", confirm_autosave);
+    add_editor_action ("fullscreen", toggle_fullscreen);
+    add_editor_action ("shortcuts", toggle_shortcuts);
     application.set_accels_for_action ("win.toggle-fold", { "<Ctrl>k", "<Ctrl>bracketleft", "<Ctrl>bracketright" });
     application.set_accels_for_action ("win.find", { "<Ctrl>f" });
     application.set_accels_for_action ("win.replace", { "<Ctrl><Shift>f" });
@@ -64,6 +70,9 @@ class Editor : Adw.ApplicationWindow {
     application.set_accels_for_action ("win.increase-font", { "<Ctrl>equal", "<Ctrl>plus" });
     application.set_accels_for_action ("win.decrease-font", { "<Ctrl>minus" });
     application.set_accels_for_action ("win.reset-font", { "<Ctrl>0" });
+    application.set_accels_for_action ("win.save", { "<Ctrl>s" });
+    application.set_accels_for_action ("win.fullscreen", { "F11" });
+    application.set_accels_for_action ("win.shortcuts", { "F1", "<Ctrl>question" });
 
     theme = store.load_theme ();
     appearance_action = new SimpleAction.stateful ("appearance", VariantType.STRING, new Variant.string (theme.name ()));
@@ -89,6 +98,8 @@ class Editor : Adw.ApplicationWindow {
     view_menu.append ("Fold All", "win.fold-all");
     view_menu.append ("Unfold All", "win.unfold-all");
     view_menu.append ("Go to Line…", "win.go-to-line");
+    view_menu.append ("Full Screen", "win.fullscreen");
+    view_menu.append ("Keyboard Shortcuts", "win.shortcuts");
     menu = new Gtk.MenuButton () { icon_name = "open-menu-symbolic", menu_model = view_menu };
     menu.update_property (Gtk.AccessibleProperty.LABEL, "View", -1);
     header.pack_end (menu);
@@ -113,7 +124,8 @@ class Editor : Adw.ApplicationWindow {
     editor_content.append (warning);
     editor_content.append (overlay);
     toolbar.content = editor_content;
-    content = toolbar;
+    toasts = new Adw.ToastOverlay () { child = toolbar };
+    content = toasts;
     set_focus (text_view);
 
     autosave = new Autosave (store, text_view);
@@ -121,6 +133,16 @@ class Editor : Adw.ApplicationWindow {
     placement.changed.connect (autosave.window_changed);
     style.notify["dark"].connect (resolved_appearance_changed);
     style.notify["high-contrast"].connect (update_editor_style);
+    var escape = new Gtk.EventControllerKey ();
+    escape.key_pressed.connect ((key, code, state) => {
+      if (key == Gdk.Key.Escape && is_fullscreen () && !search.bar.search_mode_enabled
+          && jump_popover == null && shortcuts_window?.visible != true) {
+        unfullscreen ();
+        return true;
+      }
+      return false;
+    });
+    ((Gtk.Widget) this).add_controller (escape);
     notify["is-active"].connect (() => {
       if (!is_active && !closing)
         autosave.flush ();
@@ -129,6 +151,49 @@ class Editor : Adw.ApplicationWindow {
       if (!closing)
         autosave.flush ();
     });
+  }
+
+  private void confirm_autosave () {
+    if (closing)
+      return;
+    autosave.flush ((success) => {
+      if (success && !closing) {
+        save_toast?.dismiss ();
+        save_toast = new Adw.Toast ("Already saved! ;)") { timeout = 1 };
+        toasts.add_toast (save_toast);
+      }
+    });
+  }
+
+  private void toggle_fullscreen () {
+    if (is_fullscreen ())
+      unfullscreen ();
+    else
+      fullscreen ();
+  }
+
+  private void toggle_shortcuts () {
+    if (shortcuts_window == null) {
+      var builder = new Gtk.Builder.from_resource ("/eco/schmidt/FromScratch/shortcuts.ui");
+      var overview = builder.get_object ("keyboard-shortcuts") as Gtk.ShortcutsWindow;
+      overview.transient_for = this;
+      overview.destroy_with_parent = true;
+      overview.hide_on_close = true;
+      var keys = new Gtk.EventControllerKey () { propagation_phase = Gtk.PropagationPhase.CAPTURE };
+      keys.key_pressed.connect ((key, code, state) => {
+        if (key == Gdk.Key.F1 || (key == Gdk.Key.question && (state & Gdk.ModifierType.CONTROL_MASK) != 0)) {
+          shortcuts_window.close ();
+          return true;
+        }
+        return false;
+      });
+      ((Gtk.Widget) overview).add_controller (keys);
+      shortcuts_window = overview;
+    }
+    if (shortcuts_window.visible)
+      shortcuts_window.close ();
+    else
+      shortcuts_window.present ();
   }
 
   public override bool close_request () {
