@@ -26,7 +26,7 @@ config.set10('FROMSCRATCH_X11', gtk_x11.found() and x11.found())
 configure_file(output: 'config.h', configuration: config)
 
 resources = gnome.compile_resources('fromscratch-resources', 'resources.gresource.xml',
-  source_dir: ['../shared', '.'],
+  source_dir: ['../shared', '../resources', '.'],
   c_name: 'fromscratch')
 
 note_store = files('src/note-store.vala', 'src/fold-document.vala', 'src/preferences.vala')

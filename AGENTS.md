@@ -233,6 +233,13 @@ confirmation at the bottom centre once the note is saved. F1 toggles the shortcu
 On macOS it opens as a Help menu sheet, and Linux uses the GTK shortcuts window with Ctrl+? as
 an additional shortcut.
 
+The macOS application menu has the standard About panel, project and support links, and Check
+for Updates. It queries GitHub's latest published release five seconds after launch or on demand.
+The banner links to the specific release, and dismissing it saves 1.x-compatible `hideUpdateMessage`
+JSON through autosave. The manual check still reports an available release whose banner was dismissed.
+Linux has a native About dialog with the project website, issue tracker and credits. Updates on
+Linux are managed by the package manager.
+
 Run from the repository root:
 
 ```sh

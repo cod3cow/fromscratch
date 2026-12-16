@@ -100,6 +100,9 @@ class Editor : Adw.ApplicationWindow {
     view_menu.append ("Go to Line…", "win.go-to-line");
     view_menu.append ("Full Screen", "win.fullscreen");
     view_menu.append ("Keyboard Shortcuts", "win.shortcuts");
+    var application_menu = new GLib.Menu ();
+    application_menu.append ("About FromScratch", "app.about");
+    view_menu.append_section (null, application_menu);
     menu = new Gtk.MenuButton () { icon_name = "open-menu-symbolic", menu_model = view_menu };
     menu.update_property (Gtk.AccessibleProperty.LABEL, "View", -1);
     header.pack_end (menu);

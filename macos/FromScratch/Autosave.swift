@@ -6,8 +6,9 @@ final class Autosave {
     var fontScale: Double?
     var appearance: (Theme, Bool)?
     var windowState: WindowState?
+    var hiddenUpdateVersion: String?
 
-    var isEmpty: Bool { fontScale == nil && appearance == nil && windowState == nil }
+    var isEmpty: Bool { fontScale == nil && appearance == nil && windowState == nil && hiddenUpdateVersion == nil }
 
     func save(to store: NoteStore) -> (failed: Settings, error: Error?) {
       var failed = Settings()
@@ -24,6 +25,10 @@ final class Autosave {
         do { try store.saveWindowState(windowState) }
         catch { failed.windowState = windowState; problem = problem ?? error }
       }
+      if let hiddenUpdateVersion {
+        do { try store.saveHiddenUpdateVersion(hiddenUpdateVersion) }
+        catch { failed.hiddenUpdateVersion = hiddenUpdateVersion; problem = problem ?? error }
+      }
       return (failed, problem)
     }
 
@@ -31,6 +36,7 @@ final class Autosave {
       fontScale = fontScale ?? failed.fontScale
       appearance = appearance ?? failed.appearance
       windowState = windowState ?? failed.windowState
+      hiddenUpdateVersion = hiddenUpdateVersion ?? failed.hiddenUpdateVersion
     }
   }
 
@@ -66,6 +72,11 @@ final class Autosave {
 
   func appearanceChanged(_ theme: Theme, light: Bool) {
     settings.appearance = (theme, light)
+    flush()
+  }
+
+  func hideUpdate(_ version: String) {
+    settings.hiddenUpdateVersion = version
     flush()
   }
 

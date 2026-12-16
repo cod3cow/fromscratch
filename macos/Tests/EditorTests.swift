@@ -2,11 +2,80 @@ import AppKit
 import XCTest
 
 final class EditorTests: XCTestCase {
+  func testUpdateReleaseAcceptsOnlyStableVersionTagsFromSuccessfulResponses() throws {
+    func release(_ tag: String, status: Int = 200, draft: Bool = false, prerelease: Bool = false) -> UpdateRelease? {
+      UpdateRelease.decode(Data("""
+        {"tag_name":"\(tag)","draft":\(draft),"prerelease":\(prerelease)}
+        """.utf8), status: status)
+    }
+
+    let latest = try XCTUnwrap(release("v2.10.0"))
+    XCTAssertGreaterThan(latest.version, try XCTUnwrap(ReleaseVersion("2.9.99")))
+    XCTAssertEqual(latest.page.absoluteString, "https://github.com/cod3cow/fromscratch/releases/tag/v2.10.0")
+    XCTAssertEqual(release("2.10.0")?.version, latest.version)
+    for tag in ["v2.10", "2..0.1", "v2.10.0-rc.1", "v2.10.0/extra", "v+2.10.0"] {
+      XCTAssertNil(release(tag), tag)
+    }
+    XCTAssertNil(release("v2.10.0", status: 404))
+    XCTAssertNil(release("v2.10.0", draft: true))
+    XCTAssertNil(release("v2.10.0", prerelease: true))
+  }
+
+  @MainActor
+  func testManualUpdateOffersReleaseAndRemembersDismissalInPortableProfile() async throws {
+    let app = NSApplication.shared
+    let menus = (app.mainMenu, app.helpMenu, app.windowsMenu)
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try NoteStore(directory: directory)
+    let release = try XCTUnwrap(UpdateRelease.decode(
+      Data(#"{"tag_name":"v2.1.0","draft":false,"prerelease":false}"#.utf8), status: 200))
+    let editor = Editor(store: store, initialNote: "note", version: "2.0.0", fetchRelease: { release })
+    defer {
+      if let sheet = editor.window.attachedSheet { editor.window.endSheet(sheet) }
+      editor.window.orderOut(nil)
+      (app.mainMenu, app.helpMenu, app.windowsMenu) = menus
+    }
+    editor.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+    let menu = try XCTUnwrap(app.mainMenu?.items.first?.submenu)
+    let check = try XCTUnwrap(menu.item(withTitle: "Check for Updates…"))
+    let banner = try XCTUnwrap(editor.window.contentView?.subviews
+      .compactMap { $0 as? NSStackView }.flatMap(\.arrangedSubviews).compactMap { $0 as? UpdateBanner }.first)
+    XCTAssertTrue(banner.isHidden)
+
+    XCTAssertTrue(app.sendAction(try XCTUnwrap(check.action), to: check.target, from: check))
+    let deadline = ContinuousClock.now + .seconds(5)
+    while banner.isHidden && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+    XCTAssertFalse(banner.isHidden)
+    let buttons = banner.arrangedSubviews.compactMap { $0 as? NSButton }
+    XCTAssertEqual(buttons.first?.attributedTitle.string, "There's an update available! Get version 2.1.0")
+    let dismiss = try XCTUnwrap(buttons.first { $0.title == "×" })
+    XCTAssertTrue(app.sendAction(try XCTUnwrap(dismiss.action), to: dismiss.target, from: dismiss))
+    XCTAssertTrue(banner.isHidden)
+
+    let saveDeadline = ContinuousClock.now + .seconds(5)
+    while store.loadHiddenUpdateVersion() == nil && ContinuousClock.now < saveDeadline {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    let settings = try Data(contentsOf: directory.appendingPathComponent("hideUpdateMessage"))
+    XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: settings), ["version": "2.1.0"])
+    XCTAssertNil(try store.load())
+
+    XCTAssertTrue(app.sendAction(try XCTUnwrap(check.action), to: check.target, from: check))
+    let repeatDeadline = ContinuousClock.now + .seconds(5)
+    while editor.window.attachedSheet == nil && ContinuousClock.now < repeatDeadline {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNotNil(editor.window.attachedSheet)
+    XCTAssertTrue(banner.isHidden)
+  }
+
   @MainActor
   func testSaveShortcutConfirmsDurableWriteAndDismissesToast() async throws {
     let app = NSApplication.shared
     let menu = app.mainMenu
     let helpMenu = app.helpMenu
+    let windowMenu = app.windowsMenu
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
     let store = try NoteStore(directory: directory)
@@ -15,6 +84,7 @@ final class EditorTests: XCTestCase {
       editor.window.orderOut(nil)
       app.mainMenu = menu
       app.helpMenu = helpMenu
+      app.windowsMenu = windowMenu
     }
     editor.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
     let view = try XCTUnwrap(editor.window.initialFirstResponder as? NSTextView)
@@ -40,6 +110,7 @@ final class EditorTests: XCTestCase {
     let app = NSApplication.shared
     let menu = app.mainMenu
     let previousHelp = app.helpMenu
+    let windowMenu = app.windowsMenu
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
     let store = try NoteStore(directory: directory)
@@ -49,6 +120,7 @@ final class EditorTests: XCTestCase {
       editor.window.orderOut(nil)
       app.mainMenu = menu
       app.helpMenu = previousHelp
+      app.windowsMenu = windowMenu
     }
     editor.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
     let item = try XCTUnwrap(app.helpMenu?.item(withTitle: "Keyboard Shortcuts"))

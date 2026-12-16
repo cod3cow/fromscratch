@@ -7,6 +7,13 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   private let scrollView = NSScrollView()
   private let saveToast = SaveToast(frame: .zero)
   private let warning = NSTextField(wrappingLabelWithString: "")
+  private lazy var updateBanner = UpdateBanner(target: self, openAction: #selector(openUpdate(_:)),
+    dismissAction: #selector(dismissUpdate(_:)))
+  private let currentVersion: ReleaseVersion?
+  private let fetchRelease: () async -> UpdateRelease?
+  private var updateCheck: Task<Void, Never>?
+  private var hiddenUpdateVersion: ReleaseVersion?
+  private var offeredUpdate: UpdateRelease?
   private var autosave: Autosave!
   private var quitting = false
   private var theme: Theme = .system
@@ -27,7 +34,13 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
       || NSFont(name: "FiraCode-Retina", size: 16) != nil
   }()
 
-  init(store: NoteStore, initialNote: String) {
+  init(store: NoteStore, initialNote: String,
+    version: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+    fetchRelease: @escaping () async -> UpdateRelease? = UpdateRelease.latest
+  ) {
+    currentVersion = version.flatMap(ReleaseVersion.init)
+    hiddenUpdateVersion = store.loadHiddenUpdateVersion().flatMap(ReleaseVersion.init)
+    self.fetchRelease = fetchRelease
     window = EditorWindow(
       contentRect: NSRect(x: 0, y: 0, width: 550, height: 450),
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -83,12 +96,13 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     textView.delegate = self
     scrollView.documentView = textView
 
-    let content = NSStackView(views: [warning, scrollView])
+    let content = NSStackView(views: [warning, updateBanner, scrollView])
     content.orientation = .vertical
     content.alignment = .leading
     content.spacing = 0
     NSLayoutConstraint.activate([
       scrollView.widthAnchor.constraint(equalTo: content.widthAnchor),
+      updateBanner.widthAnchor.constraint(equalTo: content.widthAnchor),
       warning.widthAnchor.constraint(equalTo: content.widthAnchor, constant: -40)
     ])
     warning.isHidden = true
@@ -126,6 +140,8 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     }
   }
 
+  deinit { updateCheck?.cancel() }
+
   func applicationDidFinishLaunching(_ notification: Notification) {
     installMenu()
     window.makeKeyAndOrderFront(nil)
@@ -137,6 +153,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     } else {
       NSApp.activate(ignoringOtherApps: true)
     }
+    checkForUpdates(manually: false)
   }
 
   func textDidChange(_ notification: Notification) {
@@ -278,6 +295,69 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   @objc private func decreaseFont(_ sender: Any?) { applyFont(fontScale - 0.1, save: true) }
   @objc private func resetFont(_ sender: Any?) { applyFont(1, save: true) }
 
+  @objc private func showAbout(_ sender: Any?) {
+    var options: [NSApplication.AboutPanelOptionKey: Any] = [
+      .credits: NSAttributedString(string: "Maintained by Alexander Schmidt\nOriginally created by Kilian Valkhof")
+    ]
+    if let icon = Bundle.main.url(forResource: "icon", withExtension: "icns").flatMap(NSImage.init(contentsOf:)) {
+      options[.applicationIcon] = icon
+    }
+    NSApp.orderFrontStandardAboutPanel(options: options)
+  }
+
+  @objc private func openWebsite(_ sender: Any?) { NSWorkspace.shared.open(UpdateRelease.website) }
+  @objc private func openSupport(_ sender: Any?) { NSWorkspace.shared.open(UpdateRelease.support) }
+  @objc private func checkForUpdates(_ sender: Any?) { checkForUpdates(manually: true) }
+
+  private func checkForUpdates(manually: Bool) {
+    guard let currentVersion, !quitting else { return }
+    updateCheck?.cancel()
+    updateCheck = Task { @MainActor [weak self, fetchRelease] in
+      if !manually { try? await Task.sleep(for: .seconds(5)) }
+      guard !Task.isCancelled, let latest = await fetchRelease(), !Task.isCancelled,
+        let self, !quitting else { return }
+
+      if latest.version > currentVersion, latest.version != hiddenUpdateVersion {
+        let announce = offeredUpdate?.version != latest.version
+        offeredUpdate = latest
+        if announce { updateBanner.show(latest) }
+      } else {
+        offeredUpdate = nil
+        updateBanner.isHidden = true
+        if manually, window.attachedSheet == nil { showUpdateResult(latest, currentVersion: currentVersion) }
+      }
+    }
+  }
+
+  private func showUpdateResult(_ latest: UpdateRelease, currentVersion: ReleaseVersion) {
+    let alert = NSAlert()
+    if latest.version > currentVersion {
+      alert.messageText = "There's an update available!"
+      alert.addButton(withTitle: "Get version \(latest.version)")
+      alert.addButton(withTitle: "Cancel")
+      alert.beginSheetModal(for: window) { response in
+        if response == .alertFirstButtonReturn { NSWorkspace.shared.open(latest.page) }
+      }
+    } else {
+      alert.messageText = "FromScratch is up to date."
+      alert.informativeText = "You are using version \(currentVersion)."
+      alert.addButton(withTitle: "OK")
+      alert.beginSheetModal(for: window)
+    }
+  }
+
+  @objc private func openUpdate(_ sender: Any?) {
+    if let offeredUpdate { NSWorkspace.shared.open(offeredUpdate.page) }
+  }
+
+  @objc private func dismissUpdate(_ sender: Any?) {
+    guard let offeredUpdate else { return }
+    updateBanner.isHidden = true
+    self.offeredUpdate = nil
+    hiddenUpdateVersion = offeredUpdate.version
+    autosave.hideUpdate(offeredUpdate.version.description)
+  }
+
   private func showSaveError(_ error: Error?) {
     let firstWarning = warning.isHidden
     warning.isHidden = error == nil
@@ -338,7 +418,17 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     let menu = NSMenu()
     let appItem = NSMenuItem()
     let appMenu = NSMenu(title: "FromScratch")
+    appMenu.addItem(withTitle: "About FromScratch", action: #selector(showAbout(_:)), keyEquivalent: "").target = self
+    appMenu.addItem(withTitle: "Website", action: #selector(openWebsite(_:)), keyEquivalent: "").target = self
+    appMenu.addItem(withTitle: "Support", action: #selector(openSupport(_:)), keyEquivalent: "").target = self
+    appMenu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates(_:)), keyEquivalent: "").target = self
+    appMenu.addItem(.separator())
     appMenu.addItem(withTitle: "Hide FromScratch", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+    let hideOthers = appMenu.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)),
+      keyEquivalent: "h")
+    hideOthers.keyEquivalentModifierMask = [.command, .option]
+    appMenu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+    appMenu.addItem(.separator())
     appMenu.addItem(withTitle: "Quit FromScratch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     appItem.submenu = appMenu
     menu.addItem(appItem)
@@ -426,6 +516,16 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     f11.allowsKeyEquivalentWhenHidden = true
     viewItem.submenu = viewMenu
     menu.addItem(viewItem)
+
+    let windowItem = NSMenuItem()
+    let windowMenu = NSMenu(title: "Window")
+    windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+    windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+    windowMenu.addItem(.separator())
+    windowMenu.addItem(withTitle: "Bring All to Front", action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
+    windowItem.submenu = windowMenu
+    menu.addItem(windowItem)
+
     let helpItem = NSMenuItem()
     let helpMenu = NSMenu(title: "Help")
     let shortcuts = helpMenu.addItem(withTitle: "Keyboard Shortcuts",
@@ -435,6 +535,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     helpItem.submenu = helpMenu
     menu.addItem(helpItem)
     NSApp.mainMenu = menu
+    NSApp.windowsMenu = windowMenu
     NSApp.helpMenu = helpMenu
   }
 }

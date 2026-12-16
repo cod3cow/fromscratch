@@ -1,5 +1,42 @@
 import AppKit
 
+final class UpdateBanner: NSStackView {
+  private let link = NSButton(title: "", target: nil, action: nil)
+  private let dismiss = NSButton(title: "×", target: nil, action: nil)
+
+  init(target: AnyObject, openAction: Selector, dismissAction: Selector) {
+    super.init(frame: .zero)
+    orientation = .horizontal
+    alignment = .centerY
+    edgeInsets = NSEdgeInsets(top: 4, left: 20, bottom: 4, right: 12)
+    spacing = 8
+    link.isBordered = false
+    link.alignment = .left
+    link.lineBreakMode = .byTruncatingTail
+    link.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    link.target = target
+    link.action = openAction
+    dismiss.bezelStyle = .inline
+    dismiss.setAccessibilityLabel("Dismiss update notification")
+    dismiss.target = target
+    dismiss.action = dismissAction
+    addArrangedSubview(link)
+    addArrangedSubview(dismiss)
+    isHidden = true
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  func show(_ release: UpdateRelease) {
+    let message = "There's an update available! Get version \(release.version)"
+    link.attributedTitle = NSAttributedString(string: message, attributes: [.foregroundColor: NSColor.linkColor])
+    link.toolTip = message
+    isHidden = false
+    NSAccessibility.post(element: link, notification: .announcementRequested,
+      userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+  }
+}
+
 final class SaveToast: NSVisualEffectView {
   static let message = "Already saved! ;)"
   private var bottom: NSLayoutConstraint?

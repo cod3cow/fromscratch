@@ -11,12 +11,14 @@ private const string HELP = """Usage: fromscratch [OPTION]
 """;
 
 class FromScratch : Adw.Application {
+  private const string ID = "eco.schmidt.FromScratch";
+  private const string WEBSITE = "https://github.com/cod3cow/fromscratch";
   private string directory;
   public int startup_status { get; private set; }
 
   public FromScratch (string directory, bool isolated) {
     Object (
-      application_id: "eco.schmidt.FromScratch",
+      application_id: ID,
       flags: isolated ? ApplicationFlags.NON_UNIQUE : ApplicationFlags.DEFAULT_FLAGS);
     this.directory = directory;
   }
@@ -29,6 +31,28 @@ class FromScratch : Adw.Application {
     close.activate.connect (() => active_window?.close ());
     add_action (close);
     set_accels_for_action ("app.close", {"<Ctrl>q", "<Ctrl>w"});
+    Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).add_resource_path ("/eco/schmidt/FromScratch/icons");
+    var about = new SimpleAction ("about", null);
+    about.activate.connect (show_about);
+    add_action (about);
+  }
+
+  private void show_about () {
+    var window = active_window;
+    if (window == null)
+      return;
+    var dialog = new Adw.AboutDialog () {
+      application_name = "FromScratch",
+      application_icon = ID,
+      version = VERSION,
+      developer_name = "Alexander Schmidt",
+      developers = { "Alexander Schmidt", "Kilian Valkhof" },
+      website = WEBSITE,
+      issue_url = WEBSITE + "/issues",
+      copyright = "© 2015 Kilian Valkhof\n© 2026 Alexander Schmidt",
+      license_type = Gtk.License.MIT_X11
+    };
+    dialog.present (window);
   }
 
   protected override void activate () {

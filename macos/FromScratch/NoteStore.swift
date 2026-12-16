@@ -101,6 +101,14 @@ final class NoteStore {
 
   func saveWindowState(_ state: WindowState) throws { try writeSetting("windowstate", state) }
 
+  func loadHiddenUpdateVersion() -> String? {
+    readSetting("hideUpdateMessage", as: HiddenUpdate.self)?.version
+  }
+
+  func saveHiddenUpdateVersion(_ version: String) throws {
+    try writeSetting("hideUpdateMessage", HiddenUpdate(version: version))
+  }
+
   private func readSetting<T: Decodable>(_ name: String, as type: T.Type) -> T? {
     do {
       let file = directory.appendingPathComponent(name)
@@ -119,6 +127,10 @@ final class NoteStore {
 
   private struct SavedFolds: Codable {
     let folds: [[Int]]
+  }
+
+  private struct HiddenUpdate: Codable {
+    let version: String
   }
 
   private func write(_ bytes: Data, to url: URL) throws {
