@@ -221,6 +221,16 @@ Debug builds use `~/.fromscratch/dev` by default. Xcode Release and Meson `--bui
 use `~/.fromscratch`. Use separate portable directories when testing side by side with 1.x.
 The Linux smoke test needs Python 3, Xvfb, xdotool and a D-Bus session.
 
+The folding probes and run commands are in `prototype/folding:shared/folding-prototype.md`. On
+macOS, TextKit 1 null glyphs collapsed the block while keeping the underlying `NSTextStorage` for
+native copy and Find. The view revealed the hidden match before scrolling to it. On Linux, tag
+complete child lines to avoid a stray blank line. GTK's default copy and `GtkTextBuffer.text` skip
+invisible text. Copy and autosave need `get_text(..., true)` (autosave already uses it). An untagged
+GtkSourceBuffer containing the full note lets native search find hidden plain-text and regex
+matches. Use the resulting character offsets to remove the relevant tag in the editor before
+selecting the match. The probes cover one fixed block. Next, implement indentation ranges, the
+fold widget, editing behaviour and persistence from spec §5.5.
+
 ## Status (2026-12-14)
 
 Done and verified:

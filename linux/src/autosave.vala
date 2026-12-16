@@ -46,7 +46,9 @@ class Autosave : Object {
 
     dirty = false;
     writing = true;
-    var snapshot = buffer.text;
+    Gtk.TextIter start, end;
+    buffer.get_bounds (out start, out end);
+    var snapshot = buffer.get_text (start, end, true);
     new Thread<void*> ("fromscratch-save", () => {
       string? error_message = null;
       try {
