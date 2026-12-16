@@ -21,6 +21,7 @@ class FoldingView : GtkSource.View {
   private uint controls_tick;
   private int allocated_width;
   private int allocated_height;
+  private Gdk.RGBA active_line_color;
 
   public FoldingView (GtkSource.Buffer source) {
     Object (buffer: source);
@@ -54,6 +55,10 @@ class FoldingView : GtkSource.View {
       folds_need_reconciliation = marks.length > 0;
       queue_controls ();
     });
+    buffer.mark_set.connect ((iter, mark) => {
+      if (mark == buffer.get_insert ())
+        queue_draw ();
+    });
 
     var css = new Gtk.CssProvider ();
     css.load_from_string ("""
@@ -61,6 +66,26 @@ class FoldingView : GtkSource.View {
       .fromscratch-fold-widget { background-color: alpha(currentColor, 0.06); border-radius: 4px; }
     """);
     Gtk.StyleContext.add_provider_for_display (get_display (), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+  }
+
+  public void set_active_line_color (Gdk.RGBA color) {
+    active_line_color = color;
+    queue_draw ();
+  }
+
+  public override void snapshot_layer (Gtk.TextViewLayer layer, Gtk.Snapshot snapshot) {
+    base.snapshot_layer (layer, snapshot);
+    if (layer != Gtk.TextViewLayer.BELOW_TEXT)
+      return;
+    Gtk.TextIter caret;
+    buffer.get_iter_at_mark (out caret, buffer.get_insert ());
+    int top, height;
+    get_line_yrange (caret, out top, out height);
+    Gdk.Rectangle viewport;
+    get_visible_rect (out viewport);
+    var rectangle = Graphene.Rect ();
+    rectangle.init (viewport.x, top, viewport.width, height);
+    snapshot.append_color (active_line_color, rectangle);
   }
 
   private bool handle_line_shortcut (uint key, uint code, Gdk.ModifierType state) {

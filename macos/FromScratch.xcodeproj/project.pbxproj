@@ -34,6 +34,8 @@
 		000000000000000000000043 /* App FiraCode-Retina.otf */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* FiraCode-Retina.otf */; };
 		000000000000000000000044 /* Tests FiraCode-Retina.otf */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* FiraCode-Retina.otf */; };
 		000000000000000000000046 /* App OFL.txt */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* OFL.txt */; };
+		000000000000000000000049 /* App EditorAppearance.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000048 /* EditorAppearance.swift */; };
+		00000000000000000000004A /* Tests EditorAppearance.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000048 /* EditorAppearance.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -57,6 +59,7 @@
 		00000000000000000000003F /* WindowPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WindowPlacement.swift; path = WindowPlacement.swift; sourceTree = "<group>"; };
 		000000000000000000000042 /* FiraCode-Retina.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = FiraCode-Retina.otf; path = ../shared/fonts/FiraCode-Retina.otf; sourceTree = "<group>"; };
 		000000000000000000000045 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = OFL.txt; path = ../shared/fonts/OFL.txt; sourceTree = "<group>"; };
+		000000000000000000000048 /* EditorAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EditorAppearance.swift; path = EditorAppearance.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -104,6 +107,7 @@
 				000000000000000000000039 /* LineEditing.swift */,
 				00000000000000000000003C /* Preferences.swift */,
 				00000000000000000000003F /* WindowPlacement.swift */,
+				000000000000000000000048 /* EditorAppearance.swift */,
 			);
 			path = FromScratch;
 			sourceTree = "<group>";
@@ -219,6 +223,7 @@
 				00000000000000000000003A /* App LineEditing.swift */,
 				00000000000000000000003D /* App Preferences.swift */,
 				000000000000000000000040 /* App WindowPlacement.swift */,
+				000000000000000000000049 /* App EditorAppearance.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -237,6 +242,7 @@
 				00000000000000000000003B /* Tests LineEditing.swift */,
 				00000000000000000000003E /* Tests Preferences.swift */,
 				000000000000000000000041 /* Tests WindowPlacement.swift */,
+				00000000000000000000004A /* Tests EditorAppearance.swift */,
 				000000000000000000000033 /* Tests FoldingTests.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -225,6 +225,58 @@ final class FoldingTextView: NSTextView, NSLayoutManagerDelegate, NSTextStorageD
     needsLayout = true
   }
 
+  func invalidateActiveLine() {
+    setNeedsDisplay(visibleRect)
+  }
+
+  override func drawBackground(in dirtyRect: NSRect) {
+    super.drawBackground(in: dirtyRect)
+    guard let manager = layoutManager, let container = textContainer,
+      let text = textStorage?.mutableString else { return }
+    let offset = min(selectedRange().location, text.length)
+    var rectangle: NSRect
+    if offset == text.length && (text.length == 0 || manager.extraLineFragmentRect.height > 0) {
+      rectangle = manager.extraLineFragmentRect
+    } else {
+      let character = min(offset, text.length - 1)
+      let line = text.lineRange(for: NSRange(location: character, length: 0))
+      let dirty = dirtyRect.offsetBy(dx: -textContainerOrigin.x, dy: -textContainerOrigin.y)
+      let visible = manager.glyphRange(forBoundingRectWithoutAdditionalLayout: dirty, in: container)
+      guard visible.length > 0 else { return }
+      let characters = manager.characterRange(forGlyphRange: visible, actualGlyphRange: nil)
+      let painted = NSIntersectionRange(line, characters)
+      guard painted.length > 0 else { return }
+      let glyphs = manager.glyphRange(forCharacterRange: painted, actualCharacterRange: nil)
+      guard glyphs.length > 0 else { return }
+      let first = manager.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
+      let last = manager.lineFragmentRect(forGlyphAt: NSMaxRange(glyphs) - 1, effectiveRange: nil)
+      rectangle = first.union(last)
+    }
+    rectangle.origin.x = bounds.minX
+    rectangle.origin.y += textContainerOrigin.y
+    rectangle.size.width = bounds.width
+    EditorPalette.text.withAlphaComponent(0.06).setFill()
+    rectangle.intersection(dirtyRect).fill()
+  }
+
+  override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
+    var caret = rect
+    caret.size.width = 2
+    super.drawInsertionPoint(in: caret, color: color, turnedOn: flag)
+  }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    refreshPalette()
+  }
+
+  func refreshPalette() {
+    for controls in buttons.values {
+      for control in controls { styleFoldButton(control) }
+    }
+    invalidateActiveLine()
+  }
+
   override func layout() {
     super.layout()
     guard let manager = layoutManager else { return }
@@ -346,10 +398,22 @@ final class FoldingTextView: NSTextView, NSLayoutManagerDelegate, NSTextStorageD
       let widget = controls[1]
       widget.wantsLayer = true
       widget.layer?.cornerRadius = 4
-      widget.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.06).cgColor
     }
-    controls.forEach { addSubview($0) }
+    controls.forEach {
+      addSubview($0)
+      styleFoldButton($0)
+    }
     buttons[line] = controls
+  }
+
+  private func styleFoldButton(_ button: NSButton) {
+    let marker = EditorPalette.increaseContrast ? EditorPalette.strongText : EditorPalette.marker
+    button.attributedTitle = NSAttributedString(string: button.title, attributes: [.foregroundColor: marker])
+    if button.title == "…" {
+      effectiveAppearance.performAsCurrentDrawingAppearance {
+        button.layer?.backgroundColor = EditorPalette.text.withAlphaComponent(0.06).cgColor
+      }
+    }
   }
 
   private func makeFoldButton(title: String, line: Int, closed: Bool) -> NSButton {

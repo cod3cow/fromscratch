@@ -221,6 +221,12 @@ maximized or fullscreen. AppKit converts Electron's top-left coordinates. Linux 
 positions through X11 when available, sampling position every 200 ms. Wayland keeps the saved
 x/y values and uses GTK's restorable window size, without compositor decoration extents.
 
+The editor uses the neutral light and dark palette, a band for the active line, and a
+system-accent caret. Both platforms use 20 px horizontal insets and scale vertical insets with
+the font. AppKit keeps the unified title-bar area clear, including at low zoom, and uses
+under-window vibrancy with a 35% tint. Increase Contrast or Reduce Transparency selects an opaque
+background. GTK uses a flat Adwaita header and an opaque note background.
+
 Run from the repository root:
 
 ```sh

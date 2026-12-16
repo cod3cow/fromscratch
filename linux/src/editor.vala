@@ -10,7 +10,7 @@ class Editor : Adw.ApplicationWindow {
   private Theme theme;
   private SimpleAction appearance_action;
   private Adw.StyleManager style;
-  private Gtk.CssProvider font_style;
+  private Gtk.CssProvider editor_style;
   private double font_scale;
   private bool resolving_appearance;
   private bool closing;
@@ -19,8 +19,10 @@ class Editor : Adw.ApplicationWindow {
     Object (application: application, title: "FromScratch");
     set_size_request (300, 200);
     placement = new WindowPlacement (this, store.load_window_state ());
+    add_css_class ("fromscratch-window");
 
     var toolbar = new Adw.ToolbarView ();
+    toolbar.top_bar_style = Adw.ToolbarStyle.FLAT;
     var header = new Adw.HeaderBar ();
     header.title_widget = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
     toolbar.add_top_bar (header);
@@ -35,12 +37,11 @@ class Editor : Adw.ApplicationWindow {
     text_view.wrap_mode = Gtk.WrapMode.WORD_CHAR;
     text_view.left_margin = 20;
     text_view.right_margin = 20;
-    text_view.top_margin = 20;
-    text_view.bottom_margin = 20;
     text_view.restore_folds (store.load_folds ());
     text_view.add_css_class ("fromscratch-note");
-    font_style = new Gtk.CssProvider ();
-    Gtk.StyleContext.add_provider_for_display (get_display (), font_style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+    style = Adw.StyleManager.get_default ();
+    editor_style = new Gtk.CssProvider ();
+    Gtk.StyleContext.add_provider_for_display (get_display (), editor_style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
     apply_font (store.load_font_scale (), false);
 
     add_editor_action ("toggle-fold", text_view.toggle_current_fold);
@@ -64,7 +65,6 @@ class Editor : Adw.ApplicationWindow {
     application.set_accels_for_action ("win.decrease-font", { "<Ctrl>minus" });
     application.set_accels_for_action ("win.reset-font", { "<Ctrl>0" });
 
-    style = Adw.StyleManager.get_default ();
     theme = store.load_theme ();
     appearance_action = new SimpleAction.stateful ("appearance", VariantType.STRING, new Variant.string (theme.name ()));
     appearance_action.activate.connect ((value) => {
@@ -120,6 +120,7 @@ class Editor : Adw.ApplicationWindow {
     autosave.save_finished.connect (show_save_error);
     placement.changed.connect (autosave.window_changed);
     style.notify["dark"].connect (resolved_appearance_changed);
+    style.notify["high-contrast"].connect (update_editor_style);
     notify["is-active"].connect (() => {
       if (!is_active && !closing)
         autosave.flush ();
@@ -153,11 +154,53 @@ class Editor : Adw.ApplicationWindow {
 
   private void apply_font (double value, bool save = true) {
     font_scale = FontScale.normalized (value);
-    string css = ".fromscratch-note { font-family: 'Fira Code', monospace; font-size: %spx; " +
-      "line-height: 1.25; font-feature-settings: \"calt\"; caret-color: @accent_bg_color; }";
-    font_style.load_from_string (css.printf ((font_scale * 16).to_string ()));
+    text_view.top_margin = (int) Math.round (48 * font_scale);
+    text_view.bottom_margin = (int) Math.round (64 * font_scale);
+    // GTK chooses the stem width from this ratio and the height of the caret.
+    Gtk.Settings.get_for_display (get_display ()).gtk_cursor_aspect_ratio = 0.075 / font_scale;
+    update_editor_style ();
     if (save)
       autosave.font_changed (font_scale);
+  }
+
+  private void update_editor_style () {
+    string background = style.dark ? "#1e1e1e" : "#fbfbfb";
+    string strong = style.dark ? "#f2f2f2" : "#000000";
+    string text = style.high_contrast ? strong : style.dark ? "#d6d6d6" : "#2b2b2b";
+    string marker = style.high_contrast ? strong : style.dark ? "#bdbdbd" : "#565656";
+    var line = Gdk.RGBA ();
+    line.parse (text);
+    line.alpha = 0.06f;
+    text_view.set_active_line_color (line);
+
+    string css = """
+      @define-color fromscratch_bg %s;
+      @define-color fromscratch_text %s;
+      @define-color fromscratch_strong %s;
+      @define-color fromscratch_marker %s;
+      .fromscratch-window, .fromscratch-window headerbar,
+      .fromscratch-note, .fromscratch-note text {
+        background-color: @fromscratch_bg;
+        color: @fromscratch_text;
+      }
+      .fromscratch-window headerbar { box-shadow: none; border-bottom: 0; }
+      .fromscratch-note {
+        font-family: 'Fira Code', monospace;
+        font-size: %spx;
+        line-height: 1.25;
+        font-feature-settings: "calt";
+        caret-color: @accent_bg_color;
+      }
+      .fromscratch-window button.fromscratch-fold { color: @fromscratch_marker; }
+      .fromscratch-window button.fromscratch-fold-widget {
+        background-color: alpha(@fromscratch_text, 0.06);
+      }
+      .fromscratch-window button.fromscratch-fold:hover {
+        color: @fromscratch_strong;
+        background-color: alpha(@fromscratch_text, 0.12);
+      }
+      """;
+    editor_style.load_from_string (css.printf (background, text, strong, marker, (font_scale * 16).to_string ()));
   }
 
   private void apply_appearance (Theme value, bool save = true) {
@@ -169,6 +212,7 @@ class Editor : Adw.ApplicationWindow {
       default: style.color_scheme = Adw.ColorScheme.DEFAULT; break;
     }
     resolving_appearance = false;
+    update_editor_style ();
     appearance_action.set_state (new Variant.string (theme.name ()));
     if (save)
       autosave.appearance_changed (theme, !style.dark);
@@ -182,7 +226,10 @@ class Editor : Adw.ApplicationWindow {
   }
 
   private void resolved_appearance_changed () {
-    if (!resolving_appearance && theme == Theme.SYSTEM)
+    if (resolving_appearance)
+      return;
+    update_editor_style ();
+    if (theme == Theme.SYSTEM)
       autosave.appearance_changed (theme, !style.dark);
   }
 

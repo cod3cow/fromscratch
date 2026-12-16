@@ -4,6 +4,7 @@ import CoreText
 final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextViewDelegate {
   let window: NSWindow
   private let textView = FoldingTextView()
+  private let scrollView = NSScrollView()
   private let warning = NSTextField(wrappingLabelWithString: "")
   private var autosave: Autosave!
   private var quitting = false
@@ -28,11 +29,20 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   init(store: NoteStore, initialNote: String) {
     window = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 550, height: 450),
-      styleMask: [.titled, .closable, .miniaturizable, .resizable],
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
       backing: .buffered, defer: false)
     super.init()
 
     window.title = "FromScratch"
+    window.titleVisibility = .hidden
+    window.titlebarAppearsTransparent = true
+    window.titlebarSeparatorStyle = .none
+    window.toolbar = NSToolbar(identifier: NSToolbar.Identifier("FromScratch"))
+    window.toolbarStyle = .unified
+    window.showsToolbarButton = false
+    window.isMovableByWindowBackground = true
+    window.isOpaque = false
+    window.backgroundColor = .clear
     window.isReleasedWhenClosed = false
     window.contentMinSize = NSSize(width: 300, height: 200)
     window.center()
@@ -41,9 +51,10 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     windowState = WindowState(bounds: WindowPlacement.bounds(of: window), isMaximized: savedWindow?.isMaximized ?? false)
     window.delegate = self
 
-    let scrollView = NSScrollView()
     scrollView.hasVerticalScroller = true
     scrollView.autohidesScrollers = true
+    scrollView.drawsBackground = false
+    scrollView.automaticallyAdjustsContentInsets = false
 
     textView.isRichText = false
     textView.usesFindBar = true
@@ -55,7 +66,9 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     textView.isAutomaticSpellingCorrectionEnabled = false
     textView.isContinuousSpellCheckingEnabled = false
     textView.isAutomaticLinkDetectionEnabled = false
-    textView.textContainerInset = NSSize(width: 20, height: 20)
+    textView.textContainerInset = NSSize(width: 20, height: 0)
+    textView.drawsBackground = false
+    textView.textColor = EditorPalette.text
     textView.textContainer?.lineFragmentPadding = 0
     textView.textContainer?.widthTracksTextView = true
     textView.isHorizontallyResizable = false
@@ -77,7 +90,19 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
       warning.widthAnchor.constraint(equalTo: content.widthAnchor, constant: -40)
     ])
     warning.isHidden = true
-    window.contentView = content
+    let background = EditorBackground(frame: .zero)
+    background.displayOptionsChanged = { [weak textView] in textView?.refreshPalette() }
+    window.contentView = background
+    content.translatesAutoresizingMaskIntoConstraints = false
+    background.addSubview(content)
+    let top = (window.contentLayoutGuide as? NSLayoutGuide)?.topAnchor ?? background.topAnchor
+    NSLayoutConstraint.activate([
+      content.topAnchor.constraint(equalTo: top),
+      content.leadingAnchor.constraint(equalTo: background.leadingAnchor),
+      content.trailingAnchor.constraint(equalTo: background.trailingAnchor),
+      content.bottomAnchor.constraint(equalTo: background.bottomAnchor)
+    ])
+    updateEditorInsets()
     window.initialFirstResponder = textView
 
     autosave = Autosave(store: store, readNote: { [weak self] in
@@ -97,6 +122,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   func applicationDidFinishLaunching(_ notification: Notification) {
     installMenu()
     window.makeKeyAndOrderFront(nil)
+    updateEditorInsets()
     if windowState.isMaximized { window.zoom(nil) }
     trackWindow = true
     if #available(macOS 14, *) {
@@ -107,7 +133,12 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   }
 
   func textDidChange(_ notification: Notification) {
+    textView.invalidateActiveLine()
     autosave.noteChanged()
+  }
+
+  func textViewDidChangeSelection(_ notification: Notification) {
+    textView.invalidateActiveLine()
   }
 
   func applicationDidResignActive(_ notification: Notification) {
@@ -123,7 +154,10 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   }
 
   func windowDidMove(_ notification: Notification) { saveWindow() }
-  func windowDidResize(_ notification: Notification) { saveWindow() }
+  func windowDidResize(_ notification: Notification) {
+    updateEditorInsets()
+    saveWindow()
+  }
   func windowWillEnterFullScreen(_ notification: Notification) { inFullscreen = true }
   func windowDidExitFullScreen(_ notification: Notification) {
     inFullscreen = false
@@ -216,7 +250,18 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
       storage.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: storage.length))
     }
     textView.typingAttributes[.paragraphStyle] = paragraph
+    updateEditorInsets()
     if save { autosave.fontChanged(fontScale) }
+  }
+
+  private func updateEditorInsets() {
+    guard let content = window.contentView else { return }
+    let chrome = max(0, content.bounds.height - window.contentLayoutRect.height)
+    let top = max(0, 48 * fontScale - chrome)
+    let bottom = 64 * fontScale
+    if scrollView.contentInsets.top != top || scrollView.contentInsets.bottom != bottom {
+      scrollView.contentInsets = NSEdgeInsets(top: top, left: 0, bottom: bottom, right: 0)
+    }
   }
 
   @objc private func increaseFont(_ sender: Any?) { applyFont(fontScale + 0.1, save: true) }

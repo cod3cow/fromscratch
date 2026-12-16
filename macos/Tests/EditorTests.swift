@@ -3,6 +3,92 @@ import XCTest
 
 final class EditorTests: XCTestCase {
   @MainActor
+  func testRenderedActiveLineFollowsCaret() throws {
+    _ = NSApplication.shared
+    let frame = NSRect(x: 0, y: 0, width: 240, height: 100)
+    let window = NSWindow(contentRect: frame, styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.isOpaque = false
+    window.backgroundColor = .clear
+    defer { window.close() }
+    let view = FoldingTextView(frame: frame)
+    view.drawsBackground = false
+    view.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
+    view.string = "first\nsecond"
+    window.contentView = view
+    let container = try XCTUnwrap(view.textContainer)
+    try XCTUnwrap(view.layoutManager).ensureLayout(for: container)
+
+    func highlightedRows(at offset: Int) throws -> [Int] {
+      view.setSelectedRange(NSRange(location: offset, length: 0))
+      view.invalidateActiveLine()
+      let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+      view.cacheDisplay(in: view.bounds, to: bitmap)
+      return (0..<bitmap.pixelsHigh).filter { row in
+        let alpha = bitmap.colorAt(x: bitmap.pixelsWide * 3 / 4, y: row)?.alphaComponent ?? 0
+        return alpha > 0.03 && alpha < 0.12
+      }
+    }
+    let first = try highlightedRows(at: 0)
+    let second = try highlightedRows(at: 6)
+    XCTAssertFalse(first.isEmpty)
+    XCTAssertFalse(second.isEmpty)
+    XCTAssertTrue(Set(first).isDisjoint(with: second))
+  }
+
+  @MainActor
+  func testEditorUsesUnifiedChromeAndPaddingFromFontScale() throws {
+    _ = NSApplication.shared
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try NoteStore(directory: directory)
+    try store.saveFontScale(1.5)
+    let editor = Editor(store: store, initialNote: "heading\n\tchild")
+    let window = editor.window
+    let root = try XCTUnwrap(window.contentView)
+    root.layoutSubtreeIfNeeded()
+    let view = try XCTUnwrap(window.initialFirstResponder as? NSTextView)
+    let scroll = try XCTUnwrap(view.enclosingScrollView)
+    XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
+    XCTAssertTrue(window.titlebarAppearsTransparent)
+    XCTAssertEqual(window.titleVisibility, .hidden)
+    XCTAssertEqual(window.toolbarStyle, .unified)
+    XCTAssertTrue(window.isMovableByWindowBackground)
+    let material = try XCTUnwrap(root.subviews.compactMap { $0 as? NSVisualEffectView }.first)
+    XCTAssertEqual(material.material, .underWindowBackground)
+    XCTAssertEqual(material.blendingMode, .behindWindow)
+    XCTAssertEqual(view.textContainerInset.width, 20)
+    XCTAssertEqual(scroll.contentInsets.bottom, 96)
+    let chrome = root.bounds.height - window.contentLayoutRect.height
+    XCTAssertEqual(chrome + scroll.contentInsets.top, max(chrome, 72), accuracy: 0.01)
+  }
+
+  @MainActor
+  func testOpaqueEditorPaletteHasContrastInBothAppearances() throws {
+    func luminance(_ color: NSColor) -> CGFloat? {
+      guard let rgb = color.usingColorSpace(.sRGB) else { return nil }
+      func linear(_ value: CGFloat) -> CGFloat {
+        value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+      }
+      return 0.2126 * linear(rgb.redComponent) + 0.7152 * linear(rgb.greenComponent)
+        + 0.0722 * linear(rgb.blueComponent)
+    }
+    for name in [NSAppearance.Name.aqua, .darkAqua] {
+      let appearance = try XCTUnwrap(NSAppearance(named: name))
+      appearance.performAsCurrentDrawingAppearance {
+        guard let background = luminance(EditorPalette.background),
+          let text = luminance(EditorPalette.text), let marker = luminance(EditorPalette.marker)
+        else {
+          XCTFail("Palette colors should resolve to sRGB.")
+          return
+        }
+        XCTAssertGreaterThanOrEqual((max(background, text) + 0.05) / (min(background, text) + 0.05), 4.5)
+        XCTAssertGreaterThanOrEqual((max(background, marker) + 0.05) / (min(background, marker) + 0.05), 3)
+      }
+    }
+  }
+
+  @MainActor
   func testUnwritableFontSettingDoesNotBlockOtherSettingsOrClose() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
