@@ -65,7 +65,7 @@ class FoldDocument : Object {
       if (!content) {
         if (character == '\t')
           depth += 4 - depth % 4;
-        else if (is_space (character))
+        else if (is_indent_space (character))
           depth++;
         else
           content = true;
@@ -83,6 +83,10 @@ class FoldDocument : Object {
 
   public int line_start (int line) {
     return starts[line];
+  }
+
+  public int line_end (int line) {
+    return ends[line];
   }
 
   public FoldPosition position_at (Gtk.TextBuffer buffer, int offset) {
@@ -165,8 +169,8 @@ class FoldDocument : Object {
       blocks[heading.line] = new FoldBlock (heading.line, last.line, heading.start, heading.end, last.end);
   }
 
-  private static bool is_space (unichar c) {
-    return c == 0x0B || c == 0x0C || c == 0x20 || c == 0xA0 || c == 0x1680
+  public static bool is_indent_space (unichar c) {
+    return c == '\t' || c == 0x0B || c == 0x0C || c == 0x20 || c == 0xA0 || c == 0x1680
       || (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029
       || c == 0x202F || c == 0x205F || c == 0x3000 || c == 0xFEFF;
   }

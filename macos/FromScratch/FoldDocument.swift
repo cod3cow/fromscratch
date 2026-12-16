@@ -73,6 +73,16 @@ struct FoldDocument {
     return start + min(position.column, lineEnds[position.line] - start)
   }
 
+  func range(of line: Int) -> NSRange {
+    NSRange(location: lineStarts[line], length: lineEnds[line] - lineStarts[line])
+  }
+
+  func lineBreak(after line: Int) -> NSRange {
+    let end = lineEnds[line]
+    let next = line + 1 < lineCount ? lineStarts[line + 1] : end
+    return NSRange(location: end, length: next - end)
+  }
+
   func line(at offset: Int) -> Int {
     var lower = 0
     var upper = lineStarts.count
@@ -118,13 +128,18 @@ struct FoldDocument {
   private static func indentation(in text: [UInt16], from start: Int, to end: Int) -> Int? {
     var column = 0
     for offset in start..<end {
-      switch text[offset] {
-      case 0x09: column += 4 - column % 4
-      case 0x0B, 0x0C, 0x20, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF:
-        column += 1
-      default: return column
-      }
+      guard let next = indentationColumn(after: text[offset], column: column) else { return column }
+      column = next
     }
     return nil
+  }
+
+  static func indentationColumn(after unit: UInt16, column: Int) -> Int? {
+    switch unit {
+    case 0x09: return column + 4 - column % 4
+    case 0x0B, 0x0C, 0x20, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF:
+      return column + 1
+    default: return nil
+    }
   }
 }

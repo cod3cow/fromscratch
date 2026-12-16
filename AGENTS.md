@@ -207,6 +207,11 @@ Replace All. Regex replacement uses 1.x's `$0` through `$9` syntax. Replace All 
 Both editors use Ctrl+G for Go to Line, including absolute, relative and percentage destinations
 and UTF-16 columns.
 
+In the note editor, Cmd (macOS) or Ctrl (Linux) with L or / toggles checkboxes, Up or Down moves
+lines, and D deletes lines. Checkbox and line commands are single undo steps and include selected
+folded text. Enter copies indentation. Tab inserts a tab or indents selected lines, while Shift+Tab
+unindents by one four-column stop. macOS uses Cmd+Home/End for document navigation.
+
 Run from the repository root:
 
 ```sh

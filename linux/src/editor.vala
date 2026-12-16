@@ -26,7 +26,6 @@ class Editor : Adw.ApplicationWindow {
     text_view = new FoldingView (buffer);
     text_view.monospace = true;
     text_view.wrap_mode = Gtk.WrapMode.WORD_CHAR;
-    text_view.tab_width = 4;
     text_view.left_margin = 20;
     text_view.right_margin = 20;
     text_view.top_margin = 20;

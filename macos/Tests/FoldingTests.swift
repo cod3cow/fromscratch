@@ -7,6 +7,7 @@ final class FoldingTests: XCTestCase {
     struct Ranges: Decodable { let name: String; let lines: [String]; let folds: [Block] }
     struct Toggle: Decodable { let cursorLine: Int; let folded: [Int]; let target: Int? }
     struct Toggles: Decodable { let lines: [String]; let cases: [Toggle] }
+    struct Checkbox: Decodable { let name: String; let lines: [String]; let selection: [Int]; let result: [String] }
     struct Jump: Decodable {
       struct Cursor: Decodable { let line: Int; let ch: Int }
       struct Example: Decodable {
@@ -31,6 +32,7 @@ final class FoldingTests: XCTestCase {
     let foldRanges: Cases<Ranges>
     let foldToggleTarget: Toggles
     let jumpToLine: Jump
+    let checkboxToggle: Cases<Checkbox>
   }
 
   private func loadFixtures() throws -> Fixtures {
@@ -65,6 +67,20 @@ final class FoldingTests: XCTestCase {
     }
     XCTAssertNil(JumpToLine.parse("7 junk", current: current, lineCount: 10))
     XCTAssertEqual(JumpToLine.parse("99999999999999999999:0", current: current, lineCount: 10)?.line, 9)
+  }
+
+  func testSharedCheckboxCases() throws {
+    for example in try loadFixtures().checkboxToggle.cases {
+      let note = example.lines.joined(separator: "\n")
+      let document = FoldDocument(note)
+      let first = document.range(of: example.selection[0]).location
+      let last = document.range(of: example.selection[1]).location
+      let result = NSMutableString(string: note)
+      let change = LineEditing(text: result, document: document)
+        .plan(.checkbox, selections: [NSRange(location: first, length: last - first)])
+      for edit in change.edits.reversed() { result.replaceCharacters(in: edit.range, with: edit.text) }
+      XCTAssertEqual(result as String, example.result.joined(separator: "\n"), example.name)
+    }
   }
 
   func testFoldPositionUsesUTF16AndIgnoresInvalidHeadings() throws {

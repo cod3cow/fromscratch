@@ -41,6 +41,10 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     textView.isVerticallyResizable = true
     textView.autoresizingMask = [.width]
     textView.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
+    let tabs = NSMutableParagraphStyle()
+    tabs.tabStops = []
+    tabs.defaultTabInterval = 4 * (textView.font?.maximumAdvancement.width ?? 8)
+    textView.defaultParagraphStyle = tabs
     textView.string = initialNote
     textView.restoreFolds(store.loadFolds())
     textView.delegate = self
@@ -192,6 +196,11 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     let jump = editMenu.addItem(withTitle: "Go to Line…", action: #selector(promptForLine(_:)), keyEquivalent: "g")
     jump.keyEquivalentModifierMask = .control
     jump.target = self
+    editMenu.addItem(.separator())
+    editMenu.addItem(withTitle: "Toggle Checkbox", action: #selector(FoldingTextView.toggleCheckbox(_:)),
+      keyEquivalent: "l")
+    editMenu.addItem(withTitle: "Delete Lines", action: #selector(FoldingTextView.deleteCurrentLines(_:)),
+      keyEquivalent: "d")
     editItem.submenu = editMenu
     menu.addItem(editItem)
 

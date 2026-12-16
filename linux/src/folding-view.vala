@@ -24,6 +24,15 @@ class FoldingView : GtkSource.View {
 
   public FoldingView (GtkSource.Buffer source) {
     Object (buffer: source);
+    tab_width = 4;
+    indent_width = 4;
+    auto_indent = true;
+    indent_on_tab = true;
+    insert_spaces_instead_of_tabs = false;
+
+    var keys = new Gtk.EventControllerKey () { propagation_phase = Gtk.PropagationPhase.CAPTURE };
+    keys.key_pressed.connect (handle_line_shortcut);
+    add_controller (keys);
     hidden = new Gtk.TextTag ("folded") { invisible = true };
     buffer.tag_table.add (hidden);
     buffer.insert_text.connect (before_insert);
@@ -52,6 +61,27 @@ class FoldingView : GtkSource.View {
       .fromscratch-fold-widget { background-color: alpha(currentColor, 0.06); border-radius: 4px; }
     """);
     Gtk.StyleContext.add_provider_for_display (get_display (), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+  }
+
+  private bool handle_line_shortcut (uint key, uint code, Gdk.ModifierType state) {
+    var shortcut = state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK |
+      Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK | Gdk.ModifierType.META_MASK);
+    if (!editable || (shortcut != Gdk.ModifierType.CONTROL_MASK &&
+        !(key == Gdk.Key.slash && shortcut == (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK))))
+      return false;
+
+    LineEditing.Command command;
+    switch (key) {
+      case Gdk.Key.Up: command = LineEditing.Command.MOVE_UP; break;
+      case Gdk.Key.Down: command = LineEditing.Command.MOVE_DOWN; break;
+      case Gdk.Key.d: command = LineEditing.Command.DELETE; break;
+      case Gdk.Key.l:
+      case Gdk.Key.slash: command = LineEditing.Command.CHECKBOX; break;
+      default: return false;
+    }
+    LineEditing.apply (buffer, fold_document (), command);
+    scroll_mark_onscreen (buffer.get_insert ());
+    return true;
   }
 
   private void before_insert (ref Gtk.TextIter at, string text, int length) {

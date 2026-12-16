@@ -59,10 +59,52 @@ final class FoldingTextView: NSTextView, NSLayoutManagerDelegate, NSTextStorageD
     changeFolds(to: [])
   }
 
+  @objc func toggleCheckbox(_ sender: Any?) { editLines(.checkbox) }
+  @objc func deleteCurrentLines(_ sender: Any?) { editLines(.delete) }
+  @objc func moveLinesUp(_ sender: Any?) { editLines(.moveUp) }
+  @objc func moveLinesDown(_ sender: Any?) { editLines(.moveDown) }
+
+  override func insertTab(_ sender: Any?) { editLines(.tab) }
+  override func insertBacktab(_ sender: Any?) { editLines(.unindent) }
+  override func insertNewline(_ sender: Any?) { editLines(.newline) }
+
+  private func editLines(_ command: LineEditing.Command) {
+    guard isEditable else { return }
+    let editing = LineEditing(text: string as NSString, document: foldDocument)
+    let plan = editing.plan(command, selections: selectedRanges.map(\.rangeValue))
+    guard !plan.edits.isEmpty else { return }
+    breakUndoCoalescing()
+    guard shouldChangeText(inRanges: plan.edits.map { NSValue(range: $0.range) },
+      replacementStrings: plan.edits.map(\.text)) else { return }
+    for edit in plan.edits.reversed() {
+      textStorage?.replaceCharacters(in: edit.range, with: edit.text)
+    }
+    setSelectedRanges(plan.selections.map { NSValue(range: $0) }, affinity: .downstream, stillSelecting: false)
+    didChangeText()
+    breakUndoCoalescing()
+    scrollRangeToVisible(NSRange(location: selectedRange().location, length: 0))
+  }
+
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if let window, window.firstResponder !== self { return super.performKeyEquivalent(with: event) }
     let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
     let keys: Set<String> = ["[", "]"]
     let key = event.charactersIgnoringModifiers ?? ""
+    if modifiers == .command {
+      switch key.utf16.first {
+      case UInt16(NSUpArrowFunctionKey): moveLinesUp(nil); return true
+      case UInt16(NSDownArrowFunctionKey): moveLinesDown(nil); return true
+      case UInt16(NSHomeFunctionKey): moveToBeginningOfDocument(nil); return true
+      case UInt16(NSEndFunctionKey): moveToEndOfDocument(nil); return true
+      default: break
+      }
+      if key.lowercased() == "d" { deleteCurrentLines(nil); return true }
+      if key.lowercased() == "l" || key == "/" { toggleCheckbox(nil); return true }
+    }
+    if modifiers.contains(.command), !modifiers.contains(.control), event.characters == "/" {
+      toggleCheckbox(nil)
+      return true
+    }
     let bracket = keys.contains(event.characters ?? "") || keys.contains(key)
     if (modifiers == .command && event.charactersIgnoringModifiers?.lowercased() == "k")
       || (modifiers.contains(.command) && !modifiers.contains(.control) && bracket) {

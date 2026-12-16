@@ -145,6 +145,37 @@ def main():
       keys("type", "--delay", "0", "jumped ")
       expect_note(original.replace("Item 34", "jumped Item 34"))
 
+    editing = Path(temporary) / "editing"
+    editing.mkdir()
+    content = editing / "content.txt"
+    original = "Top\n\tchild\nlast"
+    content.write_text(original, encoding="utf-8")
+    (editing / "folds").write_text('{"folds":[[0,3]]}')
+    with launch(binary, editing):
+      keys("key", "ctrl+a", "ctrl+l")
+      expect_note("[ ] Top\n\t[ ] child\n[ ] last")
+      keys("key", "ctrl+z")
+      expect_note(original)
+      keys("key", "ctrl+Home", "ctrl+slash", "ctrl+slash")
+      expect_note("[✓] Top\n\tchild\nlast")
+      keys("key", "ctrl+Down")
+      expect_note("\tchild\n[✓] Top\nlast")
+      keys("key", "ctrl+Up")
+      expect_note("[✓] Top\n\tchild\nlast")
+      keys("key", "ctrl+d")
+      expect_note("\tchild\nlast")
+      keys("key", "ctrl+Home", "End", "Return")
+      keys("type", "--delay", "0", "entered")
+      expect_note("\tchild\n\tentered\nlast")
+      keys("key", "shift+Tab")
+      expect_note("\tchild\nentered\nlast")
+      keys("key", "Home", "Tab")
+      expect_note("\tchild\n\tentered\nlast")
+      keys("key", "ctrl+a", "Tab")
+      expect_note("\t\tchild\n\t\tentered\n\tlast")
+      keys("key", "ctrl+a", "shift+Tab")
+      expect_note("\tchild\n\tentered\nlast")
+
   print("Linux editor smoke test passed.")
 
 

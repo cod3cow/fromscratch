@@ -75,6 +75,67 @@ private Gtk.TextBuffer fixture_buffer (Json.Array lines) {
   return buffer;
 }
 
+private void test_shared_checkbox_cases () {
+  try {
+    var parser = new Json.Parser ();
+    parser.load_from_file (cases_file);
+    var fixture = parser.get_root ().get_object ().get_object_member ("checkboxToggle");
+    foreach (unowned Json.Node entry in fixture.get_array_member ("cases").get_elements ()) {
+      var example = entry.get_object ();
+      var buffer = fixture_buffer (example.get_array_member ("lines"));
+      var expected = fixture_buffer (example.get_array_member ("result"));
+      var selection = example.get_array_member ("selection");
+      var doc = new FoldDocument (buffer);
+      Gtk.TextIter start, end;
+      buffer.get_iter_at_offset (out start, doc.line_start ((int) selection.get_int_element (0)));
+      buffer.get_iter_at_offset (out end, doc.line_start ((int) selection.get_int_element (1)));
+      buffer.select_range (end, start);
+      LineEditing.apply (buffer, doc, LineEditing.Command.CHECKBOX);
+      assert (full_text (buffer) == full_text (expected));
+    }
+  } catch (Error error) {
+    Test.fail_printf ("%s", error.message);
+  }
+}
+
+private void test_line_operations_keep_selection_and_delimiters () {
+  var buffer = new Gtk.TextBuffer (null);
+  buffer.enable_undo = false;
+  buffer.text = "📌 top\r\nchild\nlast";
+  buffer.enable_undo = true;
+  var doc = new FoldDocument (buffer);
+  Gtk.TextIter anchor, caret;
+  buffer.get_iter_at_offset (out anchor, doc.line_start (1));
+  buffer.get_iter_at_offset (out caret, doc.line_start (2));
+  buffer.select_range (caret, anchor);
+  LineEditing.apply (buffer, doc, LineEditing.Command.MOVE_UP);
+  assert (full_text (buffer) == "child\r\n📌 top\nlast");
+  assert (buffer.get_selection_bounds (out anchor, out caret));
+  assert (buffer.get_text (anchor, caret, true) == "child\r\n");
+  buffer.undo ();
+  assert (full_text (buffer) == "📌 top\r\nchild\nlast");
+  buffer.get_end_iter (out caret);
+  buffer.place_cursor (caret);
+  LineEditing.apply (buffer, new FoldDocument (buffer), LineEditing.Command.DELETE);
+  assert (full_text (buffer) == "📌 top\r\nchild\n");
+
+  buffer.text = "top\rfoo\n";
+  buffer.get_iter_at_offset (out caret, 4);
+  buffer.place_cursor (caret);
+  LineEditing.apply (buffer, new FoldDocument (buffer), LineEditing.Command.MOVE_DOWN);
+  assert (full_text (buffer) == "top\r\r\nfoo");
+  buffer.get_iter_at_mark (out caret, buffer.get_insert ());
+  assert (caret.get_offset () == 6);
+
+  buffer.text = "top\rfoo\n\nlast";
+  buffer.get_iter_at_offset (out caret, 4);
+  buffer.place_cursor (caret);
+  LineEditing.apply (buffer, new FoldDocument (buffer), LineEditing.Command.DELETE);
+  assert (full_text (buffer) == "top\r\r\nlast");
+  buffer.get_iter_at_mark (out caret, buffer.get_insert ());
+  assert (caret.get_offset () == 4);
+}
+
 private void test_shared_folding_cases () {
   try {
     var parser = new Json.Parser ();
@@ -216,6 +277,8 @@ int main (string[] args) {
   Test.add_func ("/folding/shared-cases", test_shared_folding_cases);
   Test.add_func ("/navigation/shared-jump-cases", test_shared_jump_cases);
   Test.add_func ("/search/replace-hidden-and-undo", test_search_replace_preserves_hidden_text_and_groups_undo);
+  Test.add_func ("/editing/shared-checkbox-cases", test_shared_checkbox_cases);
+  Test.add_func ("/editing/move-and-delete-lines", test_line_operations_keep_selection_and_delimiters);
   Test.add_func ("/note-store/legacy-round-trip", test_legacy_note_can_be_edited_and_reopened);
   Test.add_func ("/note-store/missing-and-empty", test_missing_and_empty_note_are_distinct);
   Test.add_func ("/note-store/failed-save-and-retry", test_failed_save_can_be_retried);
