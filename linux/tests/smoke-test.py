@@ -59,6 +59,8 @@ def geometry(window):
 
 
 def main():
+  # The welcome-text fixture below is English.
+  os.environ["LANGUAGE"] = "en"
   binary = Path(sys.argv[1]).resolve()
   shared = Path(__file__).resolve().parents[2] / "shared"
   fixture = shared / "fixtures" / "data" / "v1.6.0-dark"
@@ -87,7 +89,7 @@ def main():
     assert not (fresh / "content.txt").exists()
     with launch(binary, fresh):
       append(" edited")
-    assert (fresh / "content.txt").read_bytes() == (shared / "welcome.txt").read_bytes() + b" edited"
+    assert (fresh / "content.txt").read_bytes() == (shared / "en.lproj/welcome.txt").read_bytes() + b" edited"
 
     folded = Path(temporary) / "folded"
     folded.mkdir()

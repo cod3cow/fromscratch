@@ -86,25 +86,25 @@ class Editor : Adw.ApplicationWindow {
 
     var view_menu = new GLib.Menu ();
     var appearance_menu = new GLib.Menu ();
-    appearance_menu.append ("Follow System", "win.appearance::system");
-    appearance_menu.append ("Light", "win.appearance::light");
-    appearance_menu.append ("Dark", "win.appearance::dark");
-    view_menu.append_submenu ("Appearance", appearance_menu);
+    appearance_menu.append (_ ("Follow System"), "win.appearance::system");
+    appearance_menu.append (_ ("Light"), "win.appearance::light");
+    appearance_menu.append (_ ("Dark"), "win.appearance::dark");
+    view_menu.append_submenu (_ ("Appearance"), appearance_menu);
     var font_menu = new GLib.Menu ();
-    font_menu.append ("Increase Font Size", "win.increase-font");
-    font_menu.append ("Decrease Font Size", "win.decrease-font");
-    font_menu.append ("Reset Font Size", "win.reset-font");
+    font_menu.append (_ ("Increase Font Size"), "win.increase-font");
+    font_menu.append (_ ("Decrease Font Size"), "win.decrease-font");
+    font_menu.append (_ ("Reset Font Size"), "win.reset-font");
     view_menu.append_section (null, font_menu);
-    view_menu.append ("Fold All", "win.fold-all");
-    view_menu.append ("Unfold All", "win.unfold-all");
-    view_menu.append ("Go to Line…", "win.go-to-line");
-    view_menu.append ("Full Screen", "win.fullscreen");
-    view_menu.append ("Keyboard Shortcuts", "win.shortcuts");
+    view_menu.append (_ ("Fold All"), "win.fold-all");
+    view_menu.append (_ ("Unfold All"), "win.unfold-all");
+    view_menu.append (_ ("Go to Line…"), "win.go-to-line");
+    view_menu.append (_ ("Full Screen"), "win.fullscreen");
+    view_menu.append (_ ("Keyboard Shortcuts"), "win.shortcuts");
     var application_menu = new GLib.Menu ();
-    application_menu.append ("About FromScratch", "app.about");
+    application_menu.append (_ ("About FromScratch"), "app.about");
     view_menu.append_section (null, application_menu);
     menu = new Gtk.MenuButton () { icon_name = "open-menu-symbolic", menu_model = view_menu };
-    menu.update_property (Gtk.AccessibleProperty.LABEL, "View", -1);
+    menu.update_property (Gtk.AccessibleProperty.LABEL, _ ("View"), -1);
     header.pack_end (menu);
 
     var scroll = new Gtk.ScrolledWindow ();
@@ -162,7 +162,7 @@ class Editor : Adw.ApplicationWindow {
     autosave.flush ((success) => {
       if (success && !closing) {
         save_toast?.dismiss ();
-        save_toast = new Adw.Toast ("Already saved! ;)") { timeout = 1 };
+        save_toast = new Adw.Toast (_ ("Already saved! ;)")) { timeout = 1 };
         toasts.add_toast (save_toast);
       }
     });
@@ -306,7 +306,7 @@ class Editor : Adw.ApplicationWindow {
     warning.visible = message != null;
     if (message != null) {
       stderr.printf ("Could not save changes: %s\n", message);
-      warning.label = "Could not save your changes. FromScratch will retry after the next edit.";
+      warning.label = _ ("Could not save your changes. FromScratch will retry after the next edit.");
       if (first_warning)
         warning.announce (warning.label, Gtk.AccessibleAnnouncementPriority.HIGH);
     }
@@ -324,9 +324,9 @@ class Editor : Adw.ApplicationWindow {
     var position = text_view.cursor_position ();
     var input = new Gtk.Entry () {
       text = "%d:%d".printf (position.line + 1, position.column),
-      placeholder_text = "Line, line:column, offset or %"
+      placeholder_text = _ ("Line, line:column, offset or %")
     };
-    input.update_property (Gtk.AccessibleProperty.LABEL, "Go to Line", -1);
+    input.update_property (Gtk.AccessibleProperty.LABEL, _ ("Go to Line"), -1);
     var popover = new Gtk.Popover () { child = input };
     jump_popover = popover;
     popover.set_parent (menu);

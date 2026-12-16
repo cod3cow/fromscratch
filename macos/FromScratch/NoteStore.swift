@@ -5,7 +5,7 @@ final class NoteStore {
   enum ReadError: LocalizedError {
     case invalidUTF8
 
-    var errorDescription: String? { "content.txt is not valid UTF-8." }
+    var errorDescription: String? { String(localized: "content.txt is not valid UTF-8.") }
   }
 
   enum LockError: Error {

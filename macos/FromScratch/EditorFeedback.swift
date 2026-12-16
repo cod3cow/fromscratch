@@ -17,7 +17,7 @@ final class UpdateBanner: NSStackView {
     link.target = target
     link.action = openAction
     dismiss.bezelStyle = .inline
-    dismiss.setAccessibilityLabel("Dismiss update notification")
+    dismiss.setAccessibilityLabel(String(localized: "Dismiss update notification"))
     dismiss.target = target
     dismiss.action = dismissAction
     addArrangedSubview(link)
@@ -28,7 +28,7 @@ final class UpdateBanner: NSStackView {
   required init?(coder: NSCoder) { nil }
 
   func show(_ release: UpdateRelease) {
-    let message = "There's an update available! Get version \(release.version)"
+    let message = String(localized: "There's an update available! Get version \(release.version.description)")
     link.attributedTitle = NSAttributedString(string: message, attributes: [.foregroundColor: NSColor.linkColor])
     link.toolTip = message
     isHidden = false
@@ -38,7 +38,7 @@ final class UpdateBanner: NSStackView {
 }
 
 final class SaveToast: NSVisualEffectView {
-  static let message = "Already saved! ;)"
+  static let message = String(localized: "Already saved! ;)")
   private var bottom: NSLayoutConstraint?
   private var hideTimer: Timer?
   private var generation = 0
@@ -139,38 +139,38 @@ final class ShortcutSheet: NSPanel {
   var dismiss: (() -> Void)?
 
   private static let rows: [(String, String)] = [
-    ("Enter", "Copy indentation to a new line"),
-    ("Tab / ⇧Tab", "Indent / Unindent"),
-    ("⌘↑ / ⌘↓", "Move lines up / down"),
-    ("⌘D", "Delete lines"),
-    ("⌘L / ⌘/", "Toggle checkboxes"),
-    ("⌘K / ⌘[ / ⌘]", "Fold or unfold"),
-    ("⌘Home / ⌘End", "Go to start / end of note"),
-    ("⌃G", "Go to line"),
-    ("⌘F", "Find"),
-    ("⌘G / ⇧⌘G", "Next / previous match"),
-    ("⌥⌘F", "Find and replace"),
-    ("⌘X / ⌘C / ⌘V", "Cut / Copy / Paste"),
-    ("⌘A", "Select all"),
-    ("⌘Z / ⇧⌘Z", "Undo / Redo"),
-    ("⌘= / ⌘+", "Increase font size"),
-    ("⌘− / ⌘0", "Decrease / Reset font size"),
-    ("⌘I", "Toggle light / dark"),
-    ("F11 / ⌃⌘F", "Toggle fullscreen"),
-    ("Esc", "Close Find / Leave fullscreen"),
-    ("⌘S", "Confirm autosave"),
-    ("⌘W / ⌘Q", "Close / Quit"),
-    ("F1", "Show / Hide Keyboard Shortcuts")
+    (String(localized: "Enter"), String(localized: "Copy indentation to a new line")),
+    ("Tab / ⇧Tab", String(localized: "Indent / Unindent")),
+    ("⌘↑ / ⌘↓", String(localized: "Move lines up / down")),
+    ("⌘D", String(localized: "Delete lines")),
+    ("⌘L / ⌘/", String(localized: "Toggle checkboxes")),
+    ("⌘K / ⌘[ / ⌘]", String(localized: "Fold or unfold")),
+    (String(localized: "⌘Home / ⌘End"), String(localized: "Go to start / end of note")),
+    ("⌃G", String(localized: "Go to line")),
+    ("⌘F", String(localized: "Find")),
+    ("⌘G / ⇧⌘G", String(localized: "Next / previous match")),
+    ("⌥⌘F", String(localized: "Find and replace")),
+    ("⌘X / ⌘C / ⌘V", String(localized: "Cut / Copy / Paste")),
+    ("⌘A", String(localized: "Select all")),
+    ("⌘Z / ⇧⌘Z", String(localized: "Undo / Redo")),
+    ("⌘= / ⌘+", String(localized: "Increase font size")),
+    ("⌘− / ⌘0", String(localized: "Decrease / Reset font size")),
+    ("⌘I", String(localized: "Toggle light / dark")),
+    ("F11 / ⌃⌘F", String(localized: "Toggle fullscreen")),
+    ("Esc", String(localized: "Close Find / Leave fullscreen")),
+    ("⌘S", String(localized: "Confirm autosave")),
+    ("⌘W / ⌘Q", String(localized: "Close / Quit")),
+    ("F1", String(localized: "Show / Hide Keyboard Shortcuts"))
   ]
 
   init() {
     super.init(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400),
       styleMask: [.titled], backing: .buffered, defer: false)
-    title = "Keyboard Shortcuts"
+    title = String(localized: "Keyboard Shortcuts")
     isReleasedWhenClosed = false
     let heading = NSTextField(labelWithString: title)
     heading.font = .boldSystemFont(ofSize: 18)
-    let done = NSButton(title: "Done", target: self, action: #selector(closeSheet(_:)))
+    let done = NSButton(title: String(localized: "Done"), target: self, action: #selector(closeSheet(_:)))
     done.bezelStyle = .rounded
     done.keyEquivalent = "\r"
     let scroll = NSTextView.scrollableTextView()

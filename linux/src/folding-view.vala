@@ -472,7 +472,7 @@ class FoldingView : GtkSource.View {
     button.add_css_class ("fromscratch-fold");
     if (label == "…")
       button.add_css_class ("fromscratch-fold-widget");
-    button.update_property (Gtk.AccessibleProperty.LABEL, closed ? "Unfold block" : "Fold block", -1);
+    button.update_property (Gtk.AccessibleProperty.LABEL, closed ? _ ("Unfold block") : _ ("Fold block"), -1);
     button.clicked.connect (() => {
       int target = line;
       if (closed) {

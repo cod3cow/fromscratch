@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
   <gresource prefix="/eco/schmidt/FromScratch">
-    <file>welcome.txt</file>
+    <file alias="welcome.txt">en.lproj/welcome.txt</file>
+    <file alias="welcome.de.txt">de.lproj/welcome.txt</file>
     <file>shortcuts.ui</file>
     <file alias="icons/eco.schmidt.FromScratch.svg">icon.svg</file>
     <file>fonts/FiraCode-Regular.otf</file>

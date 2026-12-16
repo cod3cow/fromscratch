@@ -39,15 +39,15 @@ class EditorSearch : Object {
     update_accent ();
 
     bar = new Gtk.SearchBar () { show_close_button = true };
-    query = new Gtk.Entry () { placeholder_text = "Find", hexpand = true };
-    query.update_property (Gtk.AccessibleProperty.LABEL, "Find", -1);
+    query = new Gtk.Entry () { placeholder_text = _ ("Find"), hexpand = true };
+    query.update_property (Gtk.AccessibleProperty.LABEL, _ ("Find"), -1);
     query.activate.connect (() => {
       if (replace_panel.visible && enter_replaces_all) {
         if (prepare_search ()) {
           replacement.grab_focus ();
           replacement.select_region (0, -1);
         } else {
-          message ("Enter a search term");
+          message (_ ("Enter a search term"));
         }
       } else {
         find (true);
@@ -58,19 +58,19 @@ class EditorSearch : Object {
 
     var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
     row.append (query);
-    row.append (icon_button ("go-up-symbolic", "Find previous", () => find (false)));
-    row.append (icon_button ("go-down-symbolic", "Find next", () => find (true)));
+    row.append (icon_button ("go-up-symbolic", _ ("Find previous"), () => find (false)));
+    row.append (icon_button ("go-down-symbolic", _ ("Find next"), () => find (true)));
 
     replace_panel = new Gtk.Box (Gtk.Orientation.VERTICAL, 4) { visible = false };
-    replacement = new Gtk.Entry () { placeholder_text = "Replace with" };
-    replacement.update_property (Gtk.AccessibleProperty.LABEL, "Replace with", -1);
+    replacement = new Gtk.Entry () { placeholder_text = _ ("Replace with") };
+    replacement.update_property (Gtk.AccessibleProperty.LABEL, _ ("Replace with"), -1);
     replacement.activate.connect (() => replace (enter_replaces_all));
     replace_panel.append (replacement);
     var buttons = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
-    buttons.append (button ("Replace", () => replace (false)));
-    buttons.append (button ("Skip", skip_match));
-    buttons.append (button ("Replace All", () => replace (true)));
-    buttons.append (button ("Stop", stop_replacing));
+    buttons.append (button (_ ("Replace"), () => replace (false)));
+    buttons.append (button (_ ("Skip"), skip_match));
+    buttons.append (button (_ ("Replace All"), () => replace (true)));
+    buttons.append (button (_ ("Stop"), stop_replacing));
     replace_panel.append (buttons);
 
     status = new Gtk.Label (null) { visible = false, wrap = true, xalign = 0 };
@@ -169,7 +169,7 @@ class EditorSearch : Object {
 
     SearchMatch match;
     if (!search.find ((forward ? end : start).get_offset (), forward, true, out match)) {
-      message ("No match found");
+      message (_ ("No match found"));
       return;
     }
     selected = match;
@@ -183,7 +183,7 @@ class EditorSearch : Object {
     var previous = selected;
     find (true);
     if (previous != null && selected != null && previous.start == selected.start && previous.end == selected.end)
-      message ("No other matches");
+      message (_ ("No other matches"));
   }
 
   private void replace (bool all) {
@@ -197,9 +197,9 @@ class EditorSearch : Object {
     try {
       uint count = search.replace (all ? null : selected, replacement.text);
       if (count == 0)
-        message ("No match found");
+        message (_ ("No match found"));
       else if (all)
-        message ("%u replaced".printf (count));
+        message (_ ("%u replaced").printf (count));
       else
         find (true);
     } catch (Error error) {

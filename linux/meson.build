@@ -4,6 +4,10 @@ project('fromscratch', ['c', 'vala'],
   default_options: ['buildtype=debug'])
 
 gnome = import('gnome')
+i18n = import('i18n')
+gettext_package = meson.project_name()
+add_project_arguments('-DGETTEXT_PACKAGE="@0@"'.format(gettext_package), language: 'c')
+
 gio = dependency('gio-2.0', version: '>= 2.66')
 gtk = dependency('gtk4', version: '>= 4.14')
 adwaita = dependency('libadwaita-1', version: '>= 1.6')
@@ -21,9 +25,11 @@ endif
 
 config = configuration_data()
 config.set_quoted('FROMSCRATCH_VERSION', meson.project_version())
+config.set_quoted('FROMSCRATCH_LOCALEDIR', get_option('prefix') / get_option('localedir'))
 config.set10('FROMSCRATCH_DEV', get_option('buildtype') == 'debug')
 config.set10('FROMSCRATCH_X11', gtk_x11.found() and x11.found())
 configure_file(output: 'config.h', configuration: config)
+subdir('po')
 
 resources = gnome.compile_resources('fromscratch-resources', 'resources.gresource.xml',
   source_dir: ['../shared', '../resources', '.'],

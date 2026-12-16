@@ -421,7 +421,7 @@ final class FoldingTextView: NSTextView, NSLayoutManagerDelegate, NSTextStorageD
     button.tag = line
     button.isBordered = false
     button.refusesFirstResponder = true
-    button.setAccessibilityLabel(closed ? "Unfold block" : "Fold block")
+    button.setAccessibilityLabel(closed ? String(localized: "Unfold block") : String(localized: "Fold block"))
     return button
   }
 

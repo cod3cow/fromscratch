@@ -240,6 +240,11 @@ JSON through autosave. The manual check still reports an available release whose
 Linux has a native About dialog with the project website, issue tracker and credits. Updates on
 Linux are managed by the package manager.
 
+Both apps follow the system language and offer English and German. macOS builds
+`Localizable.xcstrings` into the app bundle. Meson installs Linux's gettext catalog under
+`localedir`. Both bundle the same localized welcome notes from `shared/{en,de}.lproj/` and use
+them for a new note. Existing note text is loaded verbatim.
+
 Run from the repository root:
 
 ```sh
@@ -256,7 +261,7 @@ linux/build/fromscratch --portable /tmp/fromscratch-linux
 
 Debug builds use `~/.fromscratch/dev` by default. Xcode Release and Meson `--buildtype=release`
 use `~/.fromscratch`. Use separate portable directories when testing side by side with 1.x.
-The Linux build also needs JSON-GLib, Fontconfig and PangoCairo. X11 positioning is enabled when
+The Linux build also needs gettext, JSON-GLib, Fontconfig and PangoCairo. X11 positioning is enabled when
 `gtk4-x11` and `x11` are available at build time. The Linux smoke test needs Python 3, Xvfb,
 xdotool and a D-Bus session.
 

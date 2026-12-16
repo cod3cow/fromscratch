@@ -1,11 +1,11 @@
 import AppKit
 
-let help = """
+let help = String(localized: """
 Usage: fromscratch [OPTION]
   --portable [DIRECTORY]  Save in DIRECTORY (default: ./userdata).
   -h, --help              Show this help.
   --version               Show the version.
-"""
+""")
 
 func dataDirectory(for arguments: [String]) throws -> URL? {
   if arguments.contains("-h") || arguments.contains("--help") {
@@ -42,8 +42,8 @@ enum LaunchError: LocalizedError {
 
   var errorDescription: String? {
     switch self {
-    case .invalidArguments: "Invalid arguments. See --help."
-    case .missingWelcomeText: "The welcome text is missing from the application bundle."
+    case .invalidArguments: String(localized: "Invalid arguments. See --help.")
+    case .missingWelcomeText: String(localized: "The welcome text is missing from the application bundle.")
     }
   }
 }
@@ -61,7 +61,8 @@ func run() throws {
     {
       running.activate()
     }
-    fputs("FromScratch is already running for \(directory.path).\n", stderr)
+    let message = String(localized: "FromScratch is already running for \(directory.path).")
+    fputs(message + "\n", stderr)
     return
   }
 
@@ -86,7 +87,7 @@ func run() throws {
 do {
   try run()
 } catch {
-  let message = "Could not open FromScratch. \(error.localizedDescription)"
+  let message = String(localized: "Could not open FromScratch. \(error.localizedDescription)")
   fputs("\(message)\n", stderr)
   if (error as? LaunchError) != .invalidArguments {
     let application = NSApplication.shared
@@ -97,7 +98,7 @@ do {
       application.activate(ignoringOtherApps: true)
     }
     let alert = NSAlert()
-    alert.messageText = "Could not open FromScratch"
+    alert.messageText = String(localized: "Could not open FromScratch")
     alert.informativeText = error.localizedDescription
     alert.alertStyle = .critical
     alert.runModal()

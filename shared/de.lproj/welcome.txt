@@ -1,0 +1,9 @@
+|> Willkommen bei FromScratch.
+
+
+FromScratch speichert beim Schreiben automatisch. Du brauchst also nicht von Hand zu speichern.
+
+Mit der Schrift Fira Code kannst du Pfeile wie ->, -->, ->> und => tippen.
+
+	FromScratch rückt Zeilen automatisch ein.
+	Lösch diesen Text und leg los!

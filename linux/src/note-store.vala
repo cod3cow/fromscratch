@@ -52,7 +52,7 @@ class NoteStore : Object {
       return null;
     }
     if (!contents.validate ((ssize_t) length))
-      throw new NoteStoreError.INVALID_CONTENT ("content.txt is not valid UTF-8 text.");
+      throw new NoteStoreError.INVALID_CONTENT (_ ("content.txt is not valid UTF-8 text."));
     return contents;
   }
 

@@ -41,6 +41,7 @@
 		00000000000000000000004F /* App UpdateRelease.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004E /* UpdateRelease.swift */; };
 		000000000000000000000050 /* Tests UpdateRelease.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004E /* UpdateRelease.swift */; };
 		000000000000000000000052 /* App icon.icns */ = {isa = PBXBuildFile; fileRef = 000000000000000000000051 /* icon.icns */; };
+		000000000000000000000054 /* App Localizable.xcstrings */ = {isa = PBXBuildFile; fileRef = 000000000000000000000053 /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -50,7 +51,8 @@
 		000000000000000000000004 /* NoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStore.swift; sourceTree = "<group>"; };
 		000000000000000000000005 /* NoteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStoreTests.swift; sourceTree = "<group>"; };
 		000000000000000000000029 /* EditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorTests.swift; sourceTree = "<group>"; };
-		000000000000000000000006 /* welcome.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = welcome.txt; path = ../shared/welcome.txt; sourceTree = "<group>"; };
+		000000000000000000000055 /* en */ = {isa = PBXFileReference; lastKnownFileType = text; name = en; path = ../shared/en.lproj/welcome.txt; sourceTree = "<group>"; };
+		000000000000000000000056 /* de */ = {isa = PBXFileReference; lastKnownFileType = text; name = de; path = ../shared/de.lproj/welcome.txt; sourceTree = "<group>"; };
 		000000000000000000000007 /* data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = data; path = ../shared/fixtures/data; sourceTree = "<group>"; };
 		000000000000000000000008 /* FromScratch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FromScratch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000009 /* FromScratchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FromScratchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -68,6 +70,7 @@
 		00000000000000000000004B /* EditorFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFeedback.swift; sourceTree = "<group>"; };
 		00000000000000000000004E /* UpdateRelease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateRelease.swift; sourceTree = "<group>"; };
 		000000000000000000000051 /* icon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = icon.icns; path = ../resources/icon.icns; sourceTree = "<group>"; };
+		000000000000000000000053 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -119,6 +122,7 @@
 				000000000000000000000048 /* EditorAppearance.swift */,
 				00000000000000000000004B /* EditorFeedback.swift */,
 				00000000000000000000004E /* UpdateRelease.swift */,
+				000000000000000000000053 /* Localizable.xcstrings */,
 			);
 			path = FromScratch;
 			sourceTree = "<group>";
@@ -184,7 +188,7 @@
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = (en, Base);
+			knownRegions = (en, de, Base);
 			mainGroup = 000000000000000000000015 /* Main Group */;
 			productRefGroup = 000000000000000000000014 /* Products */;
 			projectDirPath = "";
@@ -205,6 +209,7 @@
 				000000000000000000000043 /* App FiraCode-Retina.otf */,
 				000000000000000000000046 /* App OFL.txt */,
 				000000000000000000000052 /* App icon.icns */,
+				000000000000000000000054 /* App Localizable.xcstrings */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -265,6 +270,18 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXVariantGroup section */
+		000000000000000000000006 /* welcome.txt */ = {
+			isa = PBXVariantGroup;
+			children = (
+				000000000000000000000055 /* en */,
+				000000000000000000000056 /* de */,
+			);
+			name = welcome.txt;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
 /* Begin XCBuildConfiguration section */
 		00000000000000000000001C /* Project Debug */ = {
 			isa = XCBuildConfiguration;
@@ -301,6 +318,7 @@
 				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = eco.schmidt.FromScratch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Debug;
 		};
@@ -314,6 +332,7 @@
 				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = eco.schmidt.FromScratch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Release;
 		};

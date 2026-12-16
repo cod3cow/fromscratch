@@ -297,7 +297,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
 
   @objc private func showAbout(_ sender: Any?) {
     var options: [NSApplication.AboutPanelOptionKey: Any] = [
-      .credits: NSAttributedString(string: "Maintained by Alexander Schmidt\nOriginally created by Kilian Valkhof")
+      .credits: NSAttributedString(string: String(localized: "Maintained by Alexander Schmidt\nOriginally created by Kilian Valkhof"))
     ]
     if let icon = Bundle.main.url(forResource: "icon", withExtension: "icns").flatMap(NSImage.init(contentsOf:)) {
       options[.applicationIcon] = icon
@@ -332,15 +332,15 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
   private func showUpdateResult(_ latest: UpdateRelease, currentVersion: ReleaseVersion) {
     let alert = NSAlert()
     if latest.version > currentVersion {
-      alert.messageText = "There's an update available!"
-      alert.addButton(withTitle: "Get version \(latest.version)")
-      alert.addButton(withTitle: "Cancel")
+      alert.messageText = String(localized: "There's an update available!")
+      alert.addButton(withTitle: String(localized: "Get version \(latest.version.description)"))
+      alert.addButton(withTitle: String(localized: "Cancel"))
       alert.beginSheetModal(for: window) { response in
         if response == .alertFirstButtonReturn { NSWorkspace.shared.open(latest.page) }
       }
     } else {
-      alert.messageText = "FromScratch is up to date."
-      alert.informativeText = "You are using version \(currentVersion)."
+      alert.messageText = String(localized: "FromScratch is up to date.")
+      alert.informativeText = String(localized: "You are using version \(currentVersion.description).")
       alert.addButton(withTitle: "OK")
       alert.beginSheetModal(for: window)
     }
@@ -363,7 +363,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     warning.isHidden = error == nil
     if let error {
       fputs("Could not save changes: \(error.localizedDescription)\n", stderr)
-      warning.stringValue = "Could not save your changes. FromScratch will retry after the next edit."
+      warning.stringValue = String(localized: "Could not save your changes. FromScratch will retry after the next edit.")
       if firstWarning && NSWorkspace.shared.isVoiceOverEnabled {
         NSAccessibility.post(
           element: warning, notification: .announcementRequested,
@@ -398,12 +398,12 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     let position = textView.cursorPosition
     let input = NSTextField(string: "\(position.line + 1):\(position.column)")
     input.frame.size.width = 220
-    input.setAccessibilityLabel("Line")
+    input.setAccessibilityLabel(String(localized: "Line"))
     let alert = NSAlert()
-    alert.messageText = "Go to Line"
-    alert.informativeText = "Enter a line, line:column, relative offset or percentage."
+    alert.messageText = String(localized: "Go to Line")
+    alert.informativeText = String(localized: "Enter a line, line:column, relative offset or percentage.")
     alert.addButton(withTitle: "Go")
-    alert.addButton(withTitle: "Cancel")
+    alert.addButton(withTitle: String(localized: "Cancel"))
     alert.accessoryView = input
     alert.window.initialFirstResponder = input
     alert.beginSheetModal(for: window) { [weak self] response in
@@ -418,45 +418,45 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     let menu = NSMenu()
     let appItem = NSMenuItem()
     let appMenu = NSMenu(title: "FromScratch")
-    appMenu.addItem(withTitle: "About FromScratch", action: #selector(showAbout(_:)), keyEquivalent: "").target = self
-    appMenu.addItem(withTitle: "Website", action: #selector(openWebsite(_:)), keyEquivalent: "").target = self
-    appMenu.addItem(withTitle: "Support", action: #selector(openSupport(_:)), keyEquivalent: "").target = self
-    appMenu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates(_:)), keyEquivalent: "").target = self
+    appMenu.addItem(withTitle: String(localized: "About FromScratch"), action: #selector(showAbout(_:)), keyEquivalent: "").target = self
+    appMenu.addItem(withTitle: String(localized: "Website"), action: #selector(openWebsite(_:)), keyEquivalent: "").target = self
+    appMenu.addItem(withTitle: String(localized: "Support"), action: #selector(openSupport(_:)), keyEquivalent: "").target = self
+    appMenu.addItem(withTitle: String(localized: "Check for Updates…"), action: #selector(checkForUpdates(_:)), keyEquivalent: "").target = self
     appMenu.addItem(.separator())
-    appMenu.addItem(withTitle: "Hide FromScratch", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-    let hideOthers = appMenu.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)),
+    appMenu.addItem(withTitle: String(localized: "Hide FromScratch"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+    let hideOthers = appMenu.addItem(withTitle: String(localized: "Hide Others"), action: #selector(NSApplication.hideOtherApplications(_:)),
       keyEquivalent: "h")
     hideOthers.keyEquivalentModifierMask = [.command, .option]
-    appMenu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+    appMenu.addItem(withTitle: String(localized: "Show All"), action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
     appMenu.addItem(.separator())
-    appMenu.addItem(withTitle: "Quit FromScratch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    appMenu.addItem(withTitle: String(localized: "Quit FromScratch"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     appItem.submenu = appMenu
     menu.addItem(appItem)
 
     let fileItem = NSMenuItem()
-    let fileMenu = NSMenu(title: "File")
-    fileMenu.addItem(withTitle: "Save", action: #selector(confirmAutosave(_:)), keyEquivalent: "s").target = self
-    fileMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    let fileMenu = NSMenu(title: String(localized: "File"))
+    fileMenu.addItem(withTitle: String(localized: "Save"), action: #selector(confirmAutosave(_:)), keyEquivalent: "s").target = self
+    fileMenu.addItem(withTitle: String(localized: "Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
     fileItem.submenu = fileMenu
     menu.addItem(fileItem)
 
     let editItem = NSMenuItem()
-    let editMenu = NSMenu(title: "Edit")
-    editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
-    let redo = editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+    let editMenu = NSMenu(title: String(localized: "Edit"))
+    editMenu.addItem(withTitle: String(localized: "Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+    let redo = editMenu.addItem(withTitle: String(localized: "Redo"), action: Selector(("redo:")), keyEquivalent: "z")
     redo.keyEquivalentModifierMask = [.command, .shift]
     editMenu.addItem(.separator())
-    editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-    editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-    editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-    editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
-    let findItem = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
-    let findMenu = NSMenu(title: "Find")
+    editMenu.addItem(withTitle: String(localized: "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    editMenu.addItem(withTitle: String(localized: "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    editMenu.addItem(withTitle: String(localized: "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    editMenu.addItem(withTitle: String(localized: "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    let findItem = NSMenuItem(title: String(localized: "Find"), action: nil, keyEquivalent: "")
+    let findMenu = NSMenu(title: String(localized: "Find"))
     for (title, key, modifiers, action) in [
-      ("Find…", "f", NSEvent.ModifierFlags.command, NSTextFinder.Action.showFindInterface),
-      ("Find Next", "g", .command, .nextMatch),
-      ("Find Previous", "g", [.command, .shift], .previousMatch),
-      ("Find and Replace…", "f", [.command, .option], .showReplaceInterface)
+      (String(localized: "Find…"), "f", NSEvent.ModifierFlags.command, NSTextFinder.Action.showFindInterface),
+      (String(localized: "Find Next"), "g", .command, .nextMatch),
+      (String(localized: "Find Previous"), "g", [.command, .shift], .previousMatch),
+      (String(localized: "Find and Replace…"), "f", [.command, .option], .showReplaceInterface)
     ] {
       let item = findMenu.addItem(withTitle: title, action: #selector(NSTextView.performTextFinderAction(_:)),
         keyEquivalent: key)
@@ -465,23 +465,27 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     }
     findItem.submenu = findMenu
     editMenu.addItem(findItem)
-    let jump = editMenu.addItem(withTitle: "Go to Line…", action: #selector(promptForLine(_:)), keyEquivalent: "g")
+    let jump = editMenu.addItem(withTitle: String(localized: "Go to Line…"), action: #selector(promptForLine(_:)), keyEquivalent: "g")
     jump.keyEquivalentModifierMask = .control
     jump.target = self
     editMenu.addItem(.separator())
-    editMenu.addItem(withTitle: "Toggle Checkbox", action: #selector(FoldingTextView.toggleCheckbox(_:)),
+    editMenu.addItem(withTitle: String(localized: "Toggle Checkbox"), action: #selector(FoldingTextView.toggleCheckbox(_:)),
       keyEquivalent: "l")
-    editMenu.addItem(withTitle: "Delete Lines", action: #selector(FoldingTextView.deleteCurrentLines(_:)),
+    editMenu.addItem(withTitle: String(localized: "Delete Lines"), action: #selector(FoldingTextView.deleteCurrentLines(_:)),
       keyEquivalent: "d")
     editItem.submenu = editMenu
     menu.addItem(editItem)
 
     let viewItem = NSMenuItem()
-    let viewMenu = NSMenu(title: "View")
-    viewMenu.addItem(withTitle: "Toggle Light/Dark", action: #selector(toggleTheme(_:)), keyEquivalent: "i").target = self
-    let appearanceItem = NSMenuItem(title: "Appearance", action: nil, keyEquivalent: "")
-    let appearanceMenu = NSMenu(title: "Appearance")
-    for (option, title) in [(Theme.system, "Follow System"), (.light, "Light"), (.dark, "Dark")] {
+    let viewMenu = NSMenu(title: String(localized: "View"))
+    viewMenu.addItem(withTitle: String(localized: "Toggle Light/Dark"), action: #selector(toggleTheme(_:)), keyEquivalent: "i").target = self
+    let appearanceItem = NSMenuItem(title: String(localized: "Appearance"), action: nil, keyEquivalent: "")
+    let appearanceMenu = NSMenu(title: String(localized: "Appearance"))
+    for (option, title) in [
+      (Theme.system, String(localized: "Follow System")),
+      (.light, String(localized: "Light")),
+      (.dark, String(localized: "Dark"))
+    ] {
       let item = appearanceMenu.addItem(withTitle: title, action: #selector(chooseTheme(_:)), keyEquivalent: "")
       item.target = self
       item.representedObject = option.rawValue
@@ -491,24 +495,24 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     appearanceItem.submenu = appearanceMenu
     viewMenu.addItem(appearanceItem)
     viewMenu.addItem(.separator())
-    viewMenu.addItem(withTitle: "Increase Font Size", action: #selector(increaseFont(_:)), keyEquivalent: "=").target = self
-    let plus = viewMenu.addItem(withTitle: "Increase Font Size", action: #selector(increaseFont(_:)), keyEquivalent: "+")
+    viewMenu.addItem(withTitle: String(localized: "Increase Font Size"), action: #selector(increaseFont(_:)), keyEquivalent: "=").target = self
+    let plus = viewMenu.addItem(withTitle: String(localized: "Increase Font Size"), action: #selector(increaseFont(_:)), keyEquivalent: "+")
     plus.target = self
     plus.isHidden = true
     plus.allowsKeyEquivalentWhenHidden = true
-    viewMenu.addItem(withTitle: "Decrease Font Size", action: #selector(decreaseFont(_:)), keyEquivalent: "-").target = self
-    viewMenu.addItem(withTitle: "Reset Font Size", action: #selector(resetFont(_:)), keyEquivalent: "0").target = self
+    viewMenu.addItem(withTitle: String(localized: "Decrease Font Size"), action: #selector(decreaseFont(_:)), keyEquivalent: "-").target = self
+    viewMenu.addItem(withTitle: String(localized: "Reset Font Size"), action: #selector(resetFont(_:)), keyEquivalent: "0").target = self
     viewMenu.addItem(.separator())
-    viewMenu.addItem(withTitle: "Fold All", action: #selector(FoldingTextView.foldAll(_:)),
+    viewMenu.addItem(withTitle: String(localized: "Fold All"), action: #selector(FoldingTextView.foldAll(_:)),
       keyEquivalent: "").target = textView
-    viewMenu.addItem(withTitle: "Unfold All", action: #selector(FoldingTextView.unfoldAll(_:)),
+    viewMenu.addItem(withTitle: String(localized: "Unfold All"), action: #selector(FoldingTextView.unfoldAll(_:)),
       keyEquivalent: "").target = textView
     viewMenu.addItem(.separator())
-    let fullscreen = viewMenu.addItem(withTitle: "Enter Full Screen",
+    let fullscreen = viewMenu.addItem(withTitle: String(localized: "Enter Full Screen"),
       action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
     fullscreen.keyEquivalentModifierMask = [.command, .control]
     fullscreen.target = window
-    let f11 = viewMenu.addItem(withTitle: "Toggle Full Screen",
+    let f11 = viewMenu.addItem(withTitle: String(localized: "Toggle Full Screen"),
       action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: String(UnicodeScalar(NSF11FunctionKey)!))
     f11.keyEquivalentModifierMask = []
     f11.target = window
@@ -518,17 +522,17 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     menu.addItem(viewItem)
 
     let windowItem = NSMenuItem()
-    let windowMenu = NSMenu(title: "Window")
-    windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-    windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+    let windowMenu = NSMenu(title: String(localized: "Window"))
+    windowMenu.addItem(withTitle: String(localized: "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+    windowMenu.addItem(withTitle: String(localized: "Zoom"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
     windowMenu.addItem(.separator())
-    windowMenu.addItem(withTitle: "Bring All to Front", action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
+    windowMenu.addItem(withTitle: String(localized: "Bring All to Front"), action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
     windowItem.submenu = windowMenu
     menu.addItem(windowItem)
 
     let helpItem = NSMenuItem()
-    let helpMenu = NSMenu(title: "Help")
-    let shortcuts = helpMenu.addItem(withTitle: "Keyboard Shortcuts",
+    let helpMenu = NSMenu(title: String(localized: "Help"))
+    let shortcuts = helpMenu.addItem(withTitle: String(localized: "Keyboard Shortcuts"),
       action: #selector(toggleKeyboardShortcuts(_:)), keyEquivalent: String(UnicodeScalar(NSF1FunctionKey)!))
     shortcuts.keyEquivalentModifierMask = []
     shortcuts.target = self
