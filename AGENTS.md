@@ -31,7 +31,7 @@ scripts/release-macos.sh local signed + notarized macOS build, uploaded to the G
 electron-builder.config.cjs  packaging (dmg/zip arm64, AppImage/deb), signing logic
 build/entitlements.mac.plist hardened-runtime entitlements (allow-jit)
 .github/workflows/ci.yml      lint + smoke test + packaging on macOS and Ubuntu for PRs/master
-.github/workflows/release.yml tag v*.*.* -> build both platforms -> draft GitHub release
+.github/workflows/release.yml tag v1.*.* -> build Electron for both platforms -> draft GitHub release
 .github/dependabot.yml   monthly grouped npm + Actions updates (CodeMirror/ESLint majors ignored)
 ```
 
@@ -285,6 +285,11 @@ The manifest uses the GNOME 50 runtime, Wayland with X11 fallback and access to
 app languages. Meson installs the AppStream metadata, desktop file, icon and licenses. The desktop
 file uses `StartupWMClass=fromscratch`, matching the GTK window's X11 class.
 `FROMSCRATCH_RELEASE_DIR` sets an alternate output directory for either script.
+
+`Native CI` runs XCTest and a portable launch on Apple Silicon. Its x86_64 Linux job builds the
+Flatpak with the GNOME SDK, runs the Meson tests and installs the bundle for an X11 smoke test.
+The smoke test edits a copied 1.6 fixture under the Flatpak's app data directory. CI also uploads
+the tested Flatpak as a workflow artifact. The Electron release workflow handles `v1.*.*` tags.
 
 The folding probes and run commands are in `prototype/folding:shared/folding-prototype.md`.
 AppKit uses TextKit 1 null glyphs and retains the full `NSTextStorage` for native Copy and Find.
