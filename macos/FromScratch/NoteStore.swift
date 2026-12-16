@@ -13,13 +13,13 @@ final class NoteStore {
   }
 
   private let content: URL
-  private let temporaryContent: URL
+  private let folds: URL
   private let lockDescriptor: Int32
 
   init(directory: URL) throws {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     content = directory.appendingPathComponent("content.txt")
-    temporaryContent = directory.appendingPathComponent("content.txt.tmp")
+    folds = directory.appendingPathComponent("folds")
 
     let lock = directory.appendingPathComponent(".lock")
     let descriptor = open(lock.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
@@ -57,16 +57,45 @@ final class NoteStore {
   }
 
   func save(_ text: String) throws {
-    if unlink(temporaryContent.path) != 0 && errno != ENOENT { throw Self.posixError }
-    let descriptor = open(temporaryContent.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+    try write(Data(text.utf8), to: content)
+  }
+
+  func loadFolds() -> [FoldPosition] {
+    do {
+      let saved = try JSONDecoder().decode(SavedFolds.self, from: Data(contentsOf: folds))
+      return saved.folds.compactMap {
+        guard $0.count == 2, $0[0] >= 0, $0[1] >= 0 else { return nil }
+        return FoldPosition(line: $0[0], column: $0[1])
+      }
+    } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+      return []
+    } catch {
+      fputs("Could not read folds: \(error.localizedDescription)\n", stderr)
+      return []
+    }
+  }
+
+  func saveFolds(_ positions: [FoldPosition]) throws {
+    let saved = SavedFolds(folds: positions.map { [$0.line, $0.column] })
+    try write(JSONEncoder().encode(saved), to: folds)
+  }
+
+  private struct SavedFolds: Codable {
+    let folds: [[Int]]
+  }
+
+  private func write(_ bytes: Data, to url: URL) throws {
+    let temporary = url.appendingPathExtension("tmp")
+    if unlink(temporary.path) != 0 && errno != ENOENT { throw Self.posixError }
+    let descriptor = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
     guard descriptor >= 0 else { throw Self.posixError }
 
     let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-    defer { _ = unlink(temporaryContent.path) }
-    try handle.write(contentsOf: Data(text.utf8))
+    defer { _ = unlink(temporary.path) }
+    try handle.write(contentsOf: bytes)
     try handle.synchronize()
     try handle.close()
-    guard rename(temporaryContent.path, content.path) == 0 else { throw Self.posixError }
+    guard rename(temporary.path, url.path) == 0 else { throw Self.posixError }
   }
 
   private static var posixError: POSIXError {

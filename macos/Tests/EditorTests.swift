@@ -3,6 +3,69 @@ import XCTest
 
 final class EditorTests: XCTestCase {
   @MainActor
+  func testNestedFoldsLoadCopyAndRevealWithoutChangingContent() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = try NoteStore(directory: directory)
+    let note = "📌 Root\n\tChild\n\t\tHidden match\nEnd"
+    try store.save(note)
+    try store.saveFolds([FoldPosition(line: 1, column: 6), FoldPosition(line: 0, column: 7)])
+
+    _ = NSApplication.shared
+    let editor = Editor(store: store, initialNote: note)
+    let view = try XCTUnwrap(editor.window.initialFirstResponder as? FoldingTextView)
+    view.setFrameSize(NSSize(width: 550, height: 450))
+    let layout = try XCTUnwrap(view.layoutManager)
+    let container = try XCTUnwrap(view.textContainer)
+    let text = note as NSString
+    func lineY(_ word: String) -> CGFloat {
+      layout.ensureLayout(for: container)
+      let glyph = layout.glyphIndexForCharacter(at: text.range(of: word).location)
+      return layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY
+    }
+    XCTAssertEqual(view.foldPositions.map(\.line), [1, 0])
+    let foldedY = lineY("End")
+
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    view.setSelectedRange(NSRange(location: 0, length: text.length))
+    let types = view.writablePasteboardTypes
+    XCTAssertTrue(view.writeSelection(to: clipboard, types: types))
+    XCTAssertTrue(types.contains { clipboard.string(forType: $0) == note })
+
+    view.layout()
+    let foldWidget = try XCTUnwrap(view.subviews.compactMap { $0 as? NSButton }.first { $0.title == "…" })
+    XCTAssertGreaterThan(foldWidget.frame.width, 0)
+    foldWidget.performClick(nil)
+    XCTAssertEqual(view.foldPositions.map(\.line), [1])
+    let match = text.range(of: "Hidden match")
+    view.setSelectedRange(match)
+    view.scrollRangeToVisible(match)
+    XCTAssertEqual(view.foldPositions, [])
+    XCTAssertGreaterThan(lineY("End"), foldedY)
+    XCTAssertEqual(view.string, note)
+    let deadline = ContinuousClock.now + .seconds(5)
+    while !store.loadFolds().isEmpty && ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertEqual(store.loadFolds(), [])
+    XCTAssertEqual(try store.load(), note)
+  }
+
+  @MainActor
+  func testEditingMovesUntouchedFoldAndUnfoldsTouchedBlock() throws {
+    _ = NSApplication.shared
+    let view = FoldingTextView(frame: NSRect(x: 0, y: 0, width: 320, height: 200))
+    view.string = "Before\nHeading\n\tchild\nEnd"
+    view.restoreFolds([FoldPosition(line: 1, column: 7)])
+    view.insertText("New\n", replacementRange: NSRange(location: 0, length: 0))
+    XCTAssertEqual(view.foldPositions, [FoldPosition(line: 2, column: 7)])
+    let child = (view.string as NSString).range(of: "child")
+    view.insertText("edited", replacementRange: child)
+    XCTAssertEqual(view.foldPositions, [])
+  }
+
+  @MainActor
   func testEditingTheNativeTextViewAutosavesAndReopens() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from contextlib import contextmanager
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -80,6 +81,31 @@ def main():
     with launch(binary, fresh):
       append(" edited")
     assert (fresh / "content.txt").read_bytes() == (shared / "welcome.txt").read_bytes() + b" edited"
+
+    folded = Path(temporary) / "folded"
+    folded.mkdir()
+    fold_file = folded / "folds"
+    content = folded / "content.txt"
+    original = "📌 Root\n\tChild\n\t\tHidden match\nEnd"
+    content.write_text(original, encoding="utf-8")
+    fold_file.write_text('{"folds":[[1,6],[0,7]]}')
+
+    def nested_fold_only():
+      return json.loads(fold_file.read_text())["folds"] == [[1, 6]]
+
+    def all_open():
+      return json.loads(fold_file.read_text())["folds"] == []
+
+    with launch(binary, folded):
+      keys("key", "ctrl+Home", "ctrl+k")
+      wait_until(nested_fold_only)
+      keys("key", "ctrl+f")
+      keys("type", "--delay", "0", "/hidden match/i")
+      keys("key", "Return")
+      wait_until(all_open)
+      assert content.read_text(encoding="utf-8") == original
+      keys("key", "Escape", "ctrl+Home", "ctrl+k", "ctrl+a", "ctrl+c", "ctrl+End", "Return", "ctrl+v")
+    assert content.read_text(encoding="utf-8") == original + "\n" + original
 
   print("Linux editor smoke test passed.")
 

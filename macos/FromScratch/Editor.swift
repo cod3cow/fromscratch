@@ -2,7 +2,7 @@ import AppKit
 
 final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextViewDelegate {
   let window: NSWindow
-  private let textView = NSTextView()
+  private let textView = FoldingTextView()
   private let warning = NSTextField(wrappingLabelWithString: "")
   private var autosave: Autosave!
   private var quitting = false
@@ -25,6 +25,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     scrollView.autohidesScrollers = true
 
     textView.isRichText = false
+    textView.usesFindBar = true
     textView.importsGraphics = false
     textView.allowsUndo = true
     textView.isAutomaticQuoteSubstitutionEnabled = false
@@ -41,6 +42,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     textView.autoresizingMask = [.width]
     textView.font = .monospacedSystemFont(ofSize: 16, weight: .regular)
     textView.string = initialNote
+    textView.restoreFolds(store.loadFolds())
     textView.delegate = self
     scrollView.documentView = textView
 
@@ -58,9 +60,12 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
 
     autosave = Autosave(store: store, readNote: { [weak self] in
       self?.textView.string ?? ""
+    }, readFolds: { [weak self] in
+      self?.textView.foldPositions ?? []
     }, showError: { [weak self] in
       self?.showSaveError($0)
     })
+    textView.foldsDidChange = { [weak self] in self?.autosave.foldsChanged() }
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -113,8 +118,8 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     let firstWarning = warning.isHidden
     warning.isHidden = error == nil
     if let error {
-      fputs("Could not save note: \(error.localizedDescription)\n", stderr)
-      warning.stringValue = "Could not save your note. FromScratch will retry after the next edit."
+      fputs("Could not save changes: \(error.localizedDescription)\n", stderr)
+      warning.stringValue = "Could not save your changes. FromScratch will retry after the next edit."
       if firstWarning && NSWorkspace.shared.isVoiceOverEnabled {
         NSAccessibility.post(
           element: warning, notification: .announcementRequested,
@@ -148,8 +153,32 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
     editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
     editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    let findItem = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
+    let findMenu = NSMenu(title: "Find")
+    for (title, key, modifiers, action) in [
+      ("Find…", "f", NSEvent.ModifierFlags.command, NSTextFinder.Action.showFindInterface),
+      ("Find Next", "g", .command, .nextMatch),
+      ("Find Previous", "g", [.command, .shift], .previousMatch),
+      ("Find and Replace…", "f", [.command, .option], .showReplaceInterface)
+    ] {
+      let item = findMenu.addItem(withTitle: title, action: #selector(NSTextView.performTextFinderAction(_:)),
+        keyEquivalent: key)
+      item.keyEquivalentModifierMask = modifiers
+      item.tag = action.rawValue
+    }
+    findItem.submenu = findMenu
+    editMenu.addItem(findItem)
     editItem.submenu = editMenu
     menu.addItem(editItem)
+
+    let viewItem = NSMenuItem()
+    let viewMenu = NSMenu(title: "View")
+    viewMenu.addItem(withTitle: "Fold All", action: #selector(FoldingTextView.foldAll(_:)),
+      keyEquivalent: "").target = textView
+    viewMenu.addItem(withTitle: "Unfold All", action: #selector(FoldingTextView.unfoldAll(_:)),
+      keyEquivalent: "").target = textView
+    viewItem.submenu = viewMenu
+    menu.addItem(viewItem)
     NSApp.mainMenu = menu
   }
 }

@@ -200,8 +200,9 @@ of the ~420 MB RAM it uses.
 The first milestone has a native scratchpad on each platform. Both load 1.x `content.txt`, debounce
 edits for 300 ms, save atomically on a background thread and flush on close, quit or loss of focus.
 Missing content shows the shared English welcome text, which is saved only after an edit. The other
-1.x settings are preserved on disk. Settings support and editor features such as folding and search
-are future milestones.
+1.x settings are preserved on disk. Both editors now restore and save indentation folds and can
+reveal folded search matches. macOS uses the native find bar. Linux has next/previous plain-text and
+regex search for this milestone. The rest of the Linux search and replace UI remains on the roadmap.
 
 Run from the repository root:
 
@@ -219,17 +220,15 @@ linux/build/fromscratch --portable /tmp/fromscratch-linux
 
 Debug builds use `~/.fromscratch/dev` by default. Xcode Release and Meson `--buildtype=release`
 use `~/.fromscratch`. Use separate portable directories when testing side by side with 1.x.
-The Linux smoke test needs Python 3, Xvfb, xdotool and a D-Bus session.
+The Linux build also needs JSON-GLib for the fold settings. The Linux smoke test needs Python 3,
+Xvfb, xdotool and a D-Bus session.
 
-The folding probes and run commands are in `prototype/folding:shared/folding-prototype.md`. On
-macOS, TextKit 1 null glyphs collapsed the block while keeping the underlying `NSTextStorage` for
-native copy and Find. The view revealed the hidden match before scrolling to it. On Linux, tag
-complete child lines to avoid a stray blank line. GTK's default copy and `GtkTextBuffer.text` skip
-invisible text. Copy and autosave need `get_text(..., true)` (autosave already uses it). An untagged
-GtkSourceBuffer containing the full note lets native search find hidden plain-text and regex
-matches. Use the resulting character offsets to remove the relevant tag in the editor before
-selecting the match. The probes cover one fixed block. Next, implement indentation ranges, the
-fold widget, editing behaviour and persistence from spec §5.5.
+The folding probes and run commands are in `prototype/folding:shared/folding-prototype.md`.
+AppKit uses TextKit 1 null glyphs and retains the full `NSTextStorage` for native Copy and Find.
+GTK hides complete child lines when a following line exists and reads invisible text explicitly for
+Copy, Cut and autosave. Search uses an untagged buffer and maps selections by character offset.
+Fold positions share 1.x's CR/LF line boundaries and UTF-16 columns. Note and fold settings pass
+through the same autosave queue, in that order.
 
 ## Status (2026-12-14)
 
