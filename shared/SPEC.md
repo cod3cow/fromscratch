@@ -5,7 +5,7 @@ libadwaita and GtkSourceView 5 (`linux/`). Neither uses third-party libraries be
 toolkit. This document is the single source of truth for both: behaviour that differs between the
 two is either stated per platform here or is a bug.
 
-The reference implementation is FromScratch 1.6.0 (Electron, `src/` on `master`). Every item below
+The reference implementation is FromScratch 1.6.0 (Electron, `src/` at tag `v1.6.0`). Every item below
 was taken from that code. Former open questions are marked **Decided** (see section 10).
 
 Status legend: **keep** (same behaviour), **native** (replaced by the platform's own equivalent),
@@ -106,7 +106,7 @@ still be able to read what 2.0 writes (users may switch back).
   behind the text view, with a 35 % tint of the background colour on top (the CSS
   `color-mix(bg 35%, transparent)`). **native**
 - Minimum macOS version: 13. **keep** – the installed 1.6.0 already declares
-  `LSMinimumSystemVersion 13.0` (Electron 45's minimum; AGENTS.md says "12+", which is outdated).
+  `LSMinimumSystemVersion 13.0` (Electron 45's minimum).
   Every Apple Silicon Mac can run 13 or later.
 - Apple Silicon only. **keep**
 
@@ -116,9 +116,8 @@ still be able to read what 2.0 writes (users may switch back).
   title-less `AdwHeaderBar` that blends into the editor (like GNOME Text Editor) with the main menu
   (6.4) as a `GtkMenuButton`; 1.6.0 had a classic frame plus a hidden menu bar shown with Alt.
 - Opaque background in the view colour (no blur on Linux).
-- App id / `StartupWMClass` / desktop file: `eco.schmidt.FromScratch` (reverse-DNS, required by
-  Flatpak). **Changed** from `fromscratch` in 1.6.0; the deb must install the desktop file under the
-  new name.
+- App ID (including Wayland) and desktop file: `eco.schmidt.FromScratch` (reverse DNS, required by
+  Flatpak). The desktop entry's `StartupWMClass=fromscratch` matches the real X11 window class.
 
 ## 4. Appearance
 
@@ -419,11 +418,11 @@ Measured on the release build, compared with 1.6.0 (258 MB installed, ~420 MB RA
 ```
 macos/            Xcode project (Swift/AppKit)
 linux/            Meson project (Vala/GTK4), Flatpak manifest
-shared/           SPEC.md, fixtures/, icons, Fira Code, welcome text
+shared/           SPEC.md, fixtures/, Fira Code, welcome text
+resources/        App icons
 ```
 
-The Electron sources (`src/`, `scripts/`, `package.json` …) stay until both native versions reach
-feature parity, then they are removed in one commit and 2.0 is released.
+The `v1.6.0` tag contains the Electron sources and release tooling for maintaining 1.x.
 
 ## 10. Decisions (all proposals approved 2026-12-15)
 
