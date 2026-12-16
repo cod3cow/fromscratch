@@ -3,6 +3,19 @@ import XCTest
 
 final class EditorTests: XCTestCase {
   @MainActor
+  func testJumpRevealsFoldAndClampsUTF16Column() {
+    _ = NSApplication.shared
+    let view = FoldingTextView(frame: NSRect(x: 0, y: 0, width: 320, height: 200))
+    view.string = "Root\r\n\t📌 child\r\nEnd\r\n"
+    view.restoreFolds([FoldPosition(line: 0, column: 4)])
+    view.jump(to: "2:2")
+    XCTAssertEqual(view.cursorPosition, FoldPosition(line: 1, column: 1))
+    XCTAssertTrue(view.foldPositions.isEmpty)
+    view.jump(to: "100%")
+    XCTAssertEqual(view.cursorPosition, FoldPosition(line: 3, column: 0))
+  }
+
+  @MainActor
   func testNestedFoldsLoadCopyAndRevealWithoutChangingContent() async throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }

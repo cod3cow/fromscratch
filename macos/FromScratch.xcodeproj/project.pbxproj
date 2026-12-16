@@ -23,6 +23,8 @@
 		000000000000000000000031 /* Tests FoldingTextView.swift */ = {isa = PBXBuildFile; fileRef = 00000000000000000000002F /* FoldingTextView.swift */; };
 		000000000000000000000033 /* Tests FoldingTests.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000032 /* FoldingTests.swift */; };
 		000000000000000000000035 /* Tests cases.json */ = {isa = PBXBuildFile; fileRef = 000000000000000000000034 /* cases.json */; };
+		000000000000000000000037 /* App JumpToLine.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000036 /* JumpToLine.swift */; };
+		000000000000000000000038 /* Tests JumpToLine.swift */ = {isa = PBXBuildFile; fileRef = 000000000000000000000036 /* JumpToLine.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +42,7 @@
 		00000000000000000000002F /* FoldingTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoldingTextView.swift; path = FoldingTextView.swift; sourceTree = "<group>"; };
 		000000000000000000000032 /* FoldingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoldingTests.swift; path = FoldingTests.swift; sourceTree = "<group>"; };
 		000000000000000000000034 /* cases.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = cases.json; path = ../shared/fixtures/cases.json; sourceTree = "<group>"; };
+		000000000000000000000036 /* JumpToLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumpToLine.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -81,6 +84,7 @@
 				000000000000000000000004 /* NoteStore.swift */,
 				00000000000000000000002C /* FoldDocument.swift */,
 				00000000000000000000002F /* FoldingTextView.swift */,
+				000000000000000000000036 /* JumpToLine.swift */,
 			);
 			path = FromScratch;
 			sourceTree = "<group>";
@@ -189,6 +193,7 @@
 				00000000000000000000000D /* App NoteStore.swift */,
 				00000000000000000000002D /* App FoldDocument.swift */,
 				000000000000000000000030 /* App FoldingTextView.swift */,
+				000000000000000000000037 /* App JumpToLine.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -203,6 +208,7 @@
 				00000000000000000000002B /* Tests Autosave.swift */,
 				00000000000000000000002E /* Tests FoldDocument.swift */,
 				000000000000000000000031 /* Tests FoldingTextView.swift */,
+				000000000000000000000038 /* Tests JumpToLine.swift */,
 				000000000000000000000033 /* Tests FoldingTests.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

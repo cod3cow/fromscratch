@@ -7,13 +7,39 @@ final class FoldingTests: XCTestCase {
     struct Ranges: Decodable { let name: String; let lines: [String]; let folds: [Block] }
     struct Toggle: Decodable { let cursorLine: Int; let folded: [Int]; let target: Int? }
     struct Toggles: Decodable { let lines: [String]; let cases: [Toggle] }
+    struct Jump: Decodable {
+      struct Cursor: Decodable { let line: Int; let ch: Int }
+      struct Example: Decodable {
+        let input: String
+        let line: Int?
+        let column: Int?
+
+        enum CodingKeys: String, CodingKey { case input, line, ch }
+
+        init(from decoder: Decoder) throws {
+          let data = try decoder.container(keyedBy: CodingKeys.self)
+          input = try data.decode(String.self, forKey: .input)
+          line = try data.decodeIfPresent(Int.self, forKey: .line)
+          column = try? data.decode(Int.self, forKey: .ch)
+        }
+      }
+
+      let lineCount: Int
+      let cursor: Cursor
+      let cases: [Example]
+    }
     let foldRanges: Cases<Ranges>
     let foldToggleTarget: Toggles
+    let jumpToLine: Jump
+  }
+
+  private func loadFixtures() throws -> Fixtures {
+    let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cases", withExtension: "json"))
+    return try JSONDecoder().decode(Fixtures.self, from: Data(contentsOf: url))
   }
 
   func testSharedFoldRangesAndShortcutTargets() throws {
-    let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cases", withExtension: "json"))
-    let fixtures = try JSONDecoder().decode(Fixtures.self, from: Data(contentsOf: url))
+    let fixtures = try loadFixtures()
     for example in fixtures.foldRanges.cases {
       let doc = FoldDocument(example.lines.joined(separator: "\n"))
       XCTAssertEqual(doc.blocks.keys.sorted(), example.folds.map(\.start), example.name)
@@ -27,6 +53,18 @@ final class FoldingTests: XCTestCase {
       XCTAssertEqual(doc.toggleTarget(line: example.cursorLine, folded: Set(example.folded)), example.target)
     }
     XCTAssertNil(FoldDocument("parent\n\tchild\nnext").toggleTarget(line: 2, folded: []))
+  }
+
+  func testSharedJumpTargets() throws {
+    let fixture = try loadFixtures().jumpToLine
+    let current = FoldPosition(line: fixture.cursor.line, column: fixture.cursor.ch)
+    for example in fixture.cases {
+      let expected = example.line.map { FoldPosition(line: $0, column: example.column ?? current.column) }
+      XCTAssertEqual(JumpToLine.parse(example.input, current: current, lineCount: fixture.lineCount),
+        expected, example.input)
+    }
+    XCTAssertNil(JumpToLine.parse("7 junk", current: current, lineCount: 10))
+    XCTAssertEqual(JumpToLine.parse("99999999999999999999:0", current: current, lineCount: 10)?.line, 9)
   }
 
   func testFoldPositionUsesUTF16AndIgnoresInvalidHeadings() throws {

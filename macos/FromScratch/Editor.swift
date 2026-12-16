@@ -128,6 +128,27 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     }
   }
 
+  @objc private func promptForLine(_ sender: Any?) {
+    guard window.attachedSheet == nil else { return }
+    let position = textView.cursorPosition
+    let input = NSTextField(string: "\(position.line + 1):\(position.column)")
+    input.frame.size.width = 220
+    input.setAccessibilityLabel("Line")
+    let alert = NSAlert()
+    alert.messageText = "Go to Line"
+    alert.informativeText = "Enter a line, line:column, relative offset or percentage."
+    alert.addButton(withTitle: "Go")
+    alert.addButton(withTitle: "Cancel")
+    alert.accessoryView = input
+    alert.window.initialFirstResponder = input
+    alert.beginSheetModal(for: window) { [weak self] response in
+      guard let self else { return }
+      if response == .alertFirstButtonReturn { textView.jump(to: input.stringValue) }
+      window.makeFirstResponder(textView)
+    }
+    input.selectText(nil)
+  }
+
   private func installMenu() {
     let menu = NSMenu()
     let appItem = NSMenuItem()
@@ -168,6 +189,9 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTextVie
     }
     findItem.submenu = findMenu
     editMenu.addItem(findItem)
+    let jump = editMenu.addItem(withTitle: "Go to Line…", action: #selector(promptForLine(_:)), keyEquivalent: "g")
+    jump.keyEquivalentModifierMask = .control
+    jump.target = self
     editItem.submenu = editMenu
     menu.addItem(editItem)
 

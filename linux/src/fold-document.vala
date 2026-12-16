@@ -29,6 +29,7 @@ class FoldDocument : Object {
 
   private FoldBlock?[] blocks = { null };
   private int[] starts = { 0 };
+  private int[] ends = {};
 
   public FoldDocument (Gtk.TextBuffer buffer) {
     Gtk.TextIter begin, end;
@@ -46,6 +47,7 @@ class FoldDocument : Object {
     // Match CodeMirror's CR, LF and CRLF boundaries. GTK visual lines can also break at U+2029.
     while (note.get_next_char (ref byte_index, out character)) {
       if (character == '\r' || character == '\n') {
+        ends += offset;
         if (content)
           record_heading (ref stack, ref size, ref last_nonblank, offset, depth);
         offset++;
@@ -70,6 +72,7 @@ class FoldDocument : Object {
       }
       offset++;
     }
+    ends += offset;
     if (content)
       record_heading (ref stack, ref size, ref last_nonblank, offset, depth);
     while (size > 0)
@@ -80,6 +83,26 @@ class FoldDocument : Object {
 
   public int line_start (int line) {
     return starts[line];
+  }
+
+  public FoldPosition position_at (Gtk.TextBuffer buffer, int offset) {
+    int line = line_at (offset);
+    int column = utf16_length (buffer, starts[line], int.min (offset, ends[line]));
+    return { line, column };
+  }
+
+  public Gtk.TextIter iter_at (Gtk.TextBuffer buffer, FoldPosition position) {
+    Gtk.TextIter iter;
+    buffer.get_iter_at_offset (out iter, starts[position.line]);
+    int column = 0;
+    while (iter.get_offset () < ends[position.line]) {
+      int width = iter.get_char () > 0xFFFF ? 2 : 1;
+      if (width > position.column - column)
+        break;
+      column += width;
+      iter.forward_char ();
+    }
+    return iter;
   }
 
   public int line_at (int offset) {
@@ -111,9 +134,13 @@ class FoldDocument : Object {
   }
 
   public static int utf16_column (Gtk.TextBuffer buffer, FoldBlock block) {
+    return utf16_length (buffer, block.line_start, block.start);
+  }
+
+  private static int utf16_length (Gtk.TextBuffer buffer, int start_offset, int end_offset) {
     Gtk.TextIter iter, end;
-    buffer.get_iter_at_offset (out iter, block.line_start);
-    buffer.get_iter_at_offset (out end, block.start);
+    buffer.get_iter_at_offset (out iter, start_offset);
+    buffer.get_iter_at_offset (out end, end_offset);
     int length = 0;
     while (iter.compare (end) < 0) {
       length += iter.get_char () > 0xFFFF ? 2 : 1;

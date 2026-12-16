@@ -9,6 +9,7 @@ gtk = dependency('gtk4', version: '>= 4.14')
 adwaita = dependency('libadwaita-1', version: '>= 1.6')
 gtksourceview = dependency('gtksourceview-5')
 json = dependency('json-glib-1.0')
+math = meson.get_compiler('c').find_library('m')
 
 config = configuration_data()
 config.set_quoted('FROMSCRATCH_VERSION', meson.project_version())
@@ -20,17 +21,19 @@ resources = gnome.compile_resources('fromscratch-resources', 'resources.gresourc
   c_name: 'fromscratch')
 
 note_store = files('src/note-store.vala', 'src/fold-document.vala')
+navigation = files('src/jump-to-line.vala', 'src/note-search.vala')
 
 executable('fromscratch',
-  ['src/main.vala', 'src/editor.vala', 'src/autosave.vala', 'src/folding-view.vala', note_store, resources],
+  ['src/main.vala', 'src/editor.vala', 'src/editor-search.vala', 'src/autosave.vala',
+   'src/folding-view.vala', navigation, note_store, resources],
   vala_args: ['--pkg=posix'],
-  dependencies: [gio, gtk, adwaita, gtksourceview, json],
+  dependencies: [gio, gtk, adwaita, gtksourceview, json, math],
   install: true)
 
 note_store_test = executable('note-store-test',
-  ['tests/note-store-test.vala', note_store],
+  ['tests/note-store-test.vala', note_store, navigation],
   vala_args: ['--pkg=posix'],
-  dependencies: [gio, gtk, json])
+  dependencies: [gio, gtk, gtksourceview, json, math])
 test('note-store', note_store_test,
   args: [meson.current_source_dir() / '../shared/fixtures/data',
          meson.current_source_dir() / '../shared/fixtures/cases.json'])

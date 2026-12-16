@@ -107,6 +107,44 @@ def main():
       keys("key", "Escape", "ctrl+Home", "ctrl+k", "ctrl+a", "ctrl+c", "ctrl+End", "Return", "ctrl+v")
     assert content.read_text(encoding="utf-8") == original + "\n" + original
 
+    replace = Path(temporary) / "replace"
+    replace.mkdir()
+    content = replace / "content.txt"
+    fold_file = replace / "folds"
+    original = "📌 Root\n\tItem 12\n\tItem 34\nEnd"
+    content.write_text(original, encoding="utf-8")
+    fold_file.write_text('{"folds":[[0,7]]}')
+
+    def expect_note(text):
+      def note_matches():
+        return content.read_text(encoding="utf-8") == text
+      wait_until(note_matches)
+
+    with launch(binary, replace):
+      keys("key", "ctrl+shift+f")
+      keys("type", "--delay", "0", "/(item) ([0-9]+)/i")
+      keys("key", "Return")
+      wait_until(all_open)
+      keys("key", "Tab")
+      keys("type", "--delay", "0", "$1 #$2")
+      keys("key", "Return")
+      expect_note(original.replace("Item 12", "Item #12"))
+      keys("key", "Escape", "ctrl+z")
+      expect_note(original)
+
+      keys("key", "ctrl+shift+r", "sleep", "0.25", "key", "Return", "sleep", "0.10")
+      keys("type", "--delay", "0", "$2 $1")
+      keys("key", "Return")
+      expect_note(original.replace("Item 12", "12 Item").replace("Item 34", "34 Item"))
+      keys("key", "Escape", "ctrl+z")
+      expect_note(original)
+
+      keys("key", "ctrl+g", "sleep", "0.15")
+      keys("type", "--delay", "0", "3:1")
+      keys("key", "Return")
+      keys("type", "--delay", "0", "jumped ")
+      expect_note(original.replace("Item 34", "jumped Item 34"))
+
   print("Linux editor smoke test passed.")
 
 

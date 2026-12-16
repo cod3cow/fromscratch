@@ -201,8 +201,11 @@ The first milestone has a native scratchpad on each platform. Both load 1.x `con
 edits for 300 ms, save atomically on a background thread and flush on close, quit or loss of focus.
 Missing content shows the shared English welcome text, which is saved only after an edit. The other
 1.x settings are preserved on disk. Both editors now restore and save indentation folds and can
-reveal folded search matches. macOS uses the native find bar. Linux has next/previous plain-text and
-regex search for this milestone. The rest of the Linux search and replace UI remains on the roadmap.
+reveal folded search matches. macOS uses the native find bar. Linux supports plain-text and regex
+search with all matches highlighted, scrollbar marks, confirmation for individual replacements and
+Replace All. Regex replacement uses 1.x's `$0` through `$9` syntax. Replace All is one undo step.
+Both editors use Ctrl+G for Go to Line, including absolute, relative and percentage destinations
+and UTF-16 columns.
 
 Run from the repository root:
 
@@ -227,6 +230,8 @@ The folding probes and run commands are in `prototype/folding:shared/folding-pro
 AppKit uses TextKit 1 null glyphs and retains the full `NSTextStorage` for native Copy and Find.
 GTK hides complete child lines when a following line exists and reads invisible text explicitly for
 Copy, Cut and autosave. Search uses an untagged buffer and maps selections by character offset.
+GTK generates replacement edits on that buffer before replaying them as one undo group on the
+note. This keeps unrelated folds intact.
 Fold positions share 1.x's CR/LF line boundaries and UTF-16 columns. Note and fold settings pass
 through the same autosave queue, in that order.
 

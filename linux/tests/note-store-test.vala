@@ -1,6 +1,68 @@
 private string fixtures;
 private string cases_file;
 
+private string full_text (Gtk.TextBuffer buffer) {
+  Gtk.TextIter start, end;
+  buffer.get_bounds (out start, out end);
+  return buffer.get_text (start, end, true);
+}
+
+private void test_search_replace_preserves_hidden_text_and_groups_undo () {
+  const string original = "Title\n\t📌 Item 12\n\tItem 34\nfooter";
+  try {
+    var buffer = new GtkSource.Buffer (null);
+    buffer.enable_undo = false;
+    buffer.text = original;
+    buffer.enable_undo = true;
+    Gtk.TextIter from, to;
+    buffer.get_iter_at_line (out from, 1);
+    buffer.get_iter_at_line (out to, 3);
+    var hidden = new Gtk.TextTag ("folded") { invisible = true };
+    buffer.tag_table.add (hidden);
+    buffer.apply_tag (hidden, from, to);
+
+    var search = new NoteSearch (buffer);
+    assert (search.prepare ("/(item) ([0-9]+)/i"));
+    SearchMatch first;
+    assert (search.find (0, true, false, out first));
+    assert (search.replace (first, "$1 #$2") == 1);
+    assert (full_text (buffer) == "Title\n\t📌 Item #12\n\tItem 34\nfooter");
+    buffer.undo ();
+    assert (full_text (buffer) == original);
+    assert (search.prepare ("/(item) ([0-9]+)/i"));
+    assert (search.replace (null, "$2 $1") == 2);
+    assert (full_text (buffer) == "Title\n\t📌 12 Item\n\t34 Item\nfooter");
+    buffer.undo ();
+    assert (full_text (buffer) == original);
+  } catch (Error error) {
+    Test.fail_printf ("%s", error.message);
+  }
+}
+
+private void test_shared_jump_cases () {
+  try {
+    var parser = new Json.Parser ();
+    parser.load_from_file (cases_file);
+    var fixture = parser.get_root ().get_object ().get_object_member ("jumpToLine");
+    var cursor = fixture.get_object_member ("cursor");
+    FoldPosition current = { (int) cursor.get_int_member ("line"), (int) cursor.get_int_member ("ch") };
+    foreach (unowned Json.Node example in fixture.get_array_member ("cases").get_elements ()) {
+      var item = example.get_object ();
+      FoldPosition target;
+      bool valid = JumpToLine.parse (item.get_string_member ("input"), current, (int) fixture.get_int_member ("lineCount"), out target);
+      var line = item.get_member ("line");
+      assert (valid == !line.is_null ());
+      if (valid) {
+        var column = item.get_member ("ch");
+        assert (target.line == line.get_int ());
+        assert (target.column == (column.get_value_type () == typeof (int64) ? column.get_int () : current.column));
+      }
+    }
+  } catch (Error error) {
+    Test.fail_printf ("%s", error.message);
+  }
+}
+
 private Gtk.TextBuffer fixture_buffer (Json.Array lines) {
   var note = new StringBuilder ();
   for (uint i = 0; i < lines.get_length (); i++) {
@@ -152,6 +214,8 @@ int main (string[] args) {
   fixtures = args[1];
   cases_file = args[2];
   Test.add_func ("/folding/shared-cases", test_shared_folding_cases);
+  Test.add_func ("/navigation/shared-jump-cases", test_shared_jump_cases);
+  Test.add_func ("/search/replace-hidden-and-undo", test_search_replace_preserves_hidden_text_and_groups_undo);
   Test.add_func ("/note-store/legacy-round-trip", test_legacy_note_can_be_edited_and_reopened);
   Test.add_func ("/note-store/missing-and-empty", test_missing_and_empty_note_are_distinct);
   Test.add_func ("/note-store/failed-save-and-retry", test_failed_save_can_be_retried);

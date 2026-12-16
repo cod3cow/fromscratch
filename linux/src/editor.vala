@@ -1,8 +1,9 @@
 class Editor : Adw.ApplicationWindow {
   private delegate void EditorAction ();
   private FoldingView text_view;
-  private Gtk.SearchBar search_bar;
-  private Gtk.Entry search_entry;
+  private EditorSearch search;
+  private Gtk.MenuButton menu;
+  private Gtk.Popover? jump_popover;
   private Gtk.Label warning;
   private Autosave autosave;
   private bool closing;
@@ -35,17 +36,21 @@ class Editor : Adw.ApplicationWindow {
     add_editor_action ("toggle-fold", text_view.toggle_current_fold);
     add_editor_action ("fold-all", text_view.fold_all);
     add_editor_action ("unfold-all", text_view.unfold_all);
-    add_editor_action ("find", () => {
-      search_bar.search_mode_enabled = true;
-      search_entry.grab_focus ();
-    });
+    add_editor_action ("find", () => search.show ());
+    add_editor_action ("replace", () => search.show (true));
+    add_editor_action ("replace-all", () => search.show (true, true));
+    add_editor_action ("go-to-line", prompt_for_line);
     application.set_accels_for_action ("win.toggle-fold", { "<Ctrl>k", "<Ctrl>bracketleft", "<Ctrl>bracketright" });
     application.set_accels_for_action ("win.find", { "<Ctrl>f" });
+    application.set_accels_for_action ("win.replace", { "<Ctrl><Shift>f" });
+    application.set_accels_for_action ("win.replace-all", { "<Ctrl><Shift>r" });
+    application.set_accels_for_action ("win.go-to-line", { "<Ctrl>g" });
 
     var view_menu = new GLib.Menu ();
     view_menu.append ("Fold All", "win.fold-all");
     view_menu.append ("Unfold All", "win.unfold-all");
-    var menu = new Gtk.MenuButton () { icon_name = "open-menu-symbolic", menu_model = view_menu };
+    view_menu.append ("Go to Line…", "win.go-to-line");
+    menu = new Gtk.MenuButton () { icon_name = "open-menu-symbolic", menu_model = view_menu };
     menu.update_property (Gtk.AccessibleProperty.LABEL, "View", -1);
     header.pack_end (menu);
 
@@ -55,6 +60,7 @@ class Editor : Adw.ApplicationWindow {
     scroll.child = text_view;
     var overlay = new Gtk.Overlay () { child = scroll, vexpand = true };
     text_view.attach_controls (overlay);
+    search = new EditorSearch (text_view, overlay);
 
     warning = new Gtk.Label (null);
     warning.wrap = true;
@@ -64,7 +70,7 @@ class Editor : Adw.ApplicationWindow {
     warning.visible = false;
 
     var editor_content = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-    editor_content.append (make_search_bar ());
+    editor_content.append (search.bar);
     editor_content.append (warning);
     editor_content.append (overlay);
     toolbar.content = editor_content;
@@ -85,6 +91,7 @@ class Editor : Adw.ApplicationWindow {
 
   public override bool close_request () {
     if (!closing) {
+      jump_popover?.popdown ();
       closing = true;
       text_view.editable = false;
       autosave.flush ((success) => {
@@ -119,79 +126,35 @@ class Editor : Adw.ApplicationWindow {
     add_action (action);
   }
 
-  private Gtk.SearchBar make_search_bar () {
-    search_bar = new Gtk.SearchBar () { show_close_button = true };
-    search_entry = new Gtk.Entry () { placeholder_text = "Find", hexpand = true };
-    search_entry.activate.connect (() => find_match (true));
-    search_entry.changed.connect (() => search_entry.remove_css_class ("error"));
-    var keys = new Gtk.EventControllerKey ();
-    keys.key_pressed.connect ((key, code, modifiers) => {
-      if (key == Gdk.Key.Escape) {
-        search_bar.search_mode_enabled = false;
-        text_view.grab_focus ();
-        return true;
-      }
-      if ((key == Gdk.Key.Return || key == Gdk.Key.KP_Enter) &&
-          (modifiers & Gdk.ModifierType.SHIFT_MASK) != 0) {
-        find_match (false);
-        return true;
-      }
-      return false;
+  private void prompt_for_line () {
+    if (jump_popover != null)
+      return;
+    var position = text_view.cursor_position ();
+    var input = new Gtk.Entry () {
+      text = "%d:%d".printf (position.line + 1, position.column),
+      placeholder_text = "Line, line:column, offset or %"
+    };
+    input.update_property (Gtk.AccessibleProperty.LABEL, "Go to Line", -1);
+    var popover = new Gtk.Popover () { child = input };
+    jump_popover = popover;
+    popover.set_parent (menu);
+    popover.closed.connect (close_jump_popover);
+    input.changed.connect (() => input.remove_css_class ("error"));
+    input.activate.connect (() => {
+      if (text_view.jump_to (input.text))
+        jump_popover?.popdown ();
+      else
+        input.add_css_class ("error");
     });
-    search_entry.add_controller (keys);
-    var previous = new Gtk.Button.from_icon_name ("go-up-symbolic") { tooltip_text = "Find previous" };
-    var next = new Gtk.Button.from_icon_name ("go-down-symbolic") { tooltip_text = "Find next" };
-    previous.clicked.connect (() => find_match (false));
-    next.clicked.connect (() => find_match (true));
-    var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
-    row.append (search_entry);
-    row.append (previous);
-    row.append (next);
-    search_bar.child = row;
-    search_bar.connect_entry (search_entry);
-    return search_bar;
+    popover.popup ();
+    input.grab_focus ();
+    input.select_region (0, -1);
   }
 
-  private void find_match (bool forward) {
-    var query = search_entry.text;
-    if (query == "")
-      return;
-
-    var settings = new GtkSource.SearchSettings () { wrap_around = true };
-    int delimiter = query.last_index_of ("/");
-    string flags = delimiter > 0 ? query.substring (delimiter + 1) : "";
-    if (query.has_prefix ("/") && delimiter > 1 && (flags == "" || flags == "i")) {
-      settings.regex_enabled = true;
-      settings.case_sensitive = flags != "i";
-      query = query.substring (1, delimiter - 1);
-    } else {
-      settings.case_sensitive = query.down () != query;
-    }
-    settings.search_text = query;
-
-    var buffer = text_view.buffer;
-    Gtk.TextIter start, end;
-    buffer.get_bounds (out start, out end);
-    var searchable = new GtkSource.Buffer (null);
-    searchable.text = buffer.get_text (start, end, true);
-    var search = new GtkSource.SearchContext (searchable, settings);
-    if (!buffer.get_selection_bounds (out start, out end)) {
-      buffer.get_iter_at_mark (out start, buffer.get_insert ());
-      end = start;
-    }
-    Gtk.TextIter origin, match_start, match_end;
-    searchable.get_iter_at_offset (out origin, (forward ? end : start).get_offset ());
-    bool wrapped;
-    bool found = forward
-      ? search.forward (origin, out match_start, out match_end, out wrapped)
-      : search.backward (origin, out match_start, out match_end, out wrapped);
-    if (!found) {
-      search_entry.add_css_class ("error");
-      return;
-    }
-    search_entry.remove_css_class ("error");
-    buffer.get_iter_at_offset (out start, match_start.get_offset ());
-    buffer.get_iter_at_offset (out end, match_end.get_offset ());
-    text_view.reveal_match (start, end);
+  private void close_jump_popover () {
+    var popover = jump_popover;
+    jump_popover = null;
+    popover?.unparent ();
+    text_view.grab_focus ();
   }
 }

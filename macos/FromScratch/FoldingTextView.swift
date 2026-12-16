@@ -24,6 +24,25 @@ final class FoldingTextView: NSTextView, NSLayoutManagerDelegate, NSTextStorageD
     return folded.reversed().map(\.position)
   }
 
+  var cursorPosition: FoldPosition {
+    foldDocument.position(at: selectedRange().location)
+  }
+
+  func jump(to input: String) {
+    let document = foldDocument
+    guard let destination = JumpToLine.parse(input, current: cursorPosition, lineCount: document.lineCount)
+    else { return }
+    let text = string as NSString
+    var offset = document.offset(for: destination)
+    if offset < text.length && (0xDC00...0xDFFF).contains(text.character(at: offset)) {
+      offset -= 1
+    }
+    changeFolds(to: folded.filter { offset <= $0.range.location || offset > NSMaxRange($0.range) })
+    let range = NSRange(location: offset, length: 0)
+    setSelectedRange(range)
+    scrollRangeToVisible(range)
+  }
+
   @objc func toggleFold(_ sender: Any?) {
     reconcileFolds()
     let line = foldDocument.line(at: selectedRange().location)

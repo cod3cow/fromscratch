@@ -20,6 +20,8 @@ struct FoldDocument {
 
   private(set) var blocks: [Int: FoldBlock] = [:]
   private var lineStarts: [Int] = []
+  private var lineEnds: [Int] = []
+  var lineCount: Int { lineStarts.count }
 
   init(_ note: String) {
     // CodeMirror 1.x counted only CR, LF and CRLF as line breaks.
@@ -36,6 +38,7 @@ struct FoldDocument {
       }
       let line = lineStarts.count
       lineStarts.append(start)
+      lineEnds.append(end)
       if let depth = Self.indentation(in: text, from: start, to: end) {
         while let heading = stack.last, heading.depth >= depth {
           stack.removeLast()
@@ -45,13 +48,29 @@ struct FoldDocument {
         stack.append(current)
         lastNonblank = current
       }
-      if next == text.count && next > end { lineStarts.append(next) }
+      if next == text.count && next > end {
+        lineStarts.append(next)
+        lineEnds.append(next)
+      }
       start = next
     }
-    if lineStarts.isEmpty { lineStarts.append(0) }
+    if lineStarts.isEmpty {
+      lineStarts.append(0)
+      lineEnds.append(0)
+    }
     for heading in stack {
       addBlock(from: heading, through: lastNonblank)
     }
+  }
+
+  func position(at offset: Int) -> FoldPosition {
+    let line = line(at: offset)
+    return FoldPosition(line: line, column: min(offset, lineEnds[line]) - lineStarts[line])
+  }
+
+  func offset(for position: FoldPosition) -> Int {
+    let start = lineStarts[position.line]
+    return start + min(position.column, lineEnds[position.line] - start)
   }
 
   func line(at offset: Int) -> Int {

@@ -8,6 +8,8 @@ class FoldingView : GtkSource.View {
   private HashTable<int, Gtk.TextMark> folded = new HashTable<int, Gtk.TextMark> (direct_hash, direct_equal);
   private FoldBlock[] visible_folds = {};
   private bool folds_need_reconciliation;
+  private bool editing_user_action;
+  private bool folds_removed_during_action;
   private class FoldControls : Object {
     public Gtk.Button marker;
     public Gtk.Button? widget;
@@ -25,6 +27,15 @@ class FoldingView : GtkSource.View {
     hidden = new Gtk.TextTag ("folded") { invisible = true };
     buffer.tag_table.add (hidden);
     buffer.insert_text.connect (before_insert);
+    buffer.begin_user_action.connect (() => { editing_user_action = true; });
+    buffer.end_user_action.connect (() => {
+      editing_user_action = false;
+      if (folds_removed_during_action) {
+        folds_removed_during_action = false;
+        update_folds ();
+        folds_changed ();
+      }
+    });
     buffer.delete_range.connect ((start, end) => {
       reveal (start.get_offset (), end.get_offset (), true);
     });
@@ -142,6 +153,22 @@ class FoldingView : GtkSource.View {
     scroll_to_iter (start, 0.1, false, 0, 0);
   }
 
+  public FoldPosition cursor_position () {
+    Gtk.TextIter cursor;
+    buffer.get_iter_at_mark (out cursor, buffer.get_insert ());
+    return fold_document ().position_at (buffer, cursor.get_offset ());
+  }
+
+  public bool jump_to (string input) {
+    var doc = fold_document ();
+    FoldPosition destination;
+    if (!JumpToLine.parse (input, cursor_position (), doc.line_count, out destination))
+      return false;
+    var cursor = doc.iter_at (buffer, destination);
+    reveal_match (cursor, cursor);
+    return true;
+  }
+
   public override void copy_clipboard () {
     Gtk.TextIter start, end;
     if (buffer.get_selection_bounds (out start, out end))
@@ -233,7 +260,8 @@ class FoldingView : GtkSource.View {
       buffer.get_iter_at_mark (out last, ends.lookup (mark));
       int first = heading.get_offset ();
       int past = last.get_offset ();
-      bool touches = editing ? start <= past && first <= end : start < past && first < end;
+      bool touches = editing ? start <= past && first <= end
+        : (start == end ? first < start && start <= past : start < past && first < end);
       if (touches)
         delete_mark (mark);
       else
@@ -241,8 +269,12 @@ class FoldingView : GtkSource.View {
     }
     if (remaining.length != marks.length) {
       marks = remaining;
-      update_folds ();
-      folds_changed ();
+      if (editing && editing_user_action) {
+        folds_removed_during_action = true;
+      } else {
+        update_folds ();
+        folds_changed ();
+      }
     }
   }
 
