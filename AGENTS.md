@@ -197,6 +197,30 @@ of the ~420 MB RAM it uses.
   the 1.6.0 code (needs this Electron tree; remove it together with the Electron sources).
 - The Electron sources stay on `master` until both native apps reach feature parity.
 
+The first milestone has a native scratchpad on each platform. Both load 1.x `content.txt`, debounce
+edits for 300 ms, save atomically on a background thread and flush on close, quit or loss of focus.
+Missing content shows the shared English welcome text, which is saved only after an edit. The other
+1.x settings are preserved on disk. Settings support and editor features such as folding and search
+are future milestones.
+
+Run from the repository root:
+
+```sh
+xcodebuild -project macos/FromScratch.xcodeproj -scheme FromScratch -derivedDataPath macos/build test
+swift macos/Tests/portable-smoke.swift macos/build/Build/Products/Debug/FromScratch.app/Contents/MacOS/FromScratch
+macos/build/Build/Products/Debug/FromScratch.app/Contents/MacOS/FromScratch --portable /tmp/fromscratch-macos
+
+meson setup linux/build linux
+meson compile -C linux/build
+meson test -C linux/build --print-errorlogs
+dbus-run-session -- xvfb-run -a python3 linux/tests/smoke-test.py linux/build/fromscratch
+linux/build/fromscratch --portable /tmp/fromscratch-linux
+```
+
+Debug builds use `~/.fromscratch/dev` by default. Xcode Release and Meson `--buildtype=release`
+use `~/.fromscratch`. Use separate portable directories when testing side by side with 1.x.
+The Linux smoke test needs Python 3, Xvfb, xdotool and a D-Bus session.
+
 ## Status (2026-12-14)
 
 Done and verified:

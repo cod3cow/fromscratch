@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/eco/schmidt/FromScratch">
+    <file>welcome.txt</file>
+  </gresource>
+</gresources>
