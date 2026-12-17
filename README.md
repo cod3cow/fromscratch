@@ -2,6 +2,11 @@
 
 # FromScratch
 
+> [!IMPORTANT]
+> FromScratch is now **[Abovo](https://github.com/cod3cow/abovo)**, and development continues there.
+> Abovo copies your note and settings from `~/.fromscratch` on its first start and leaves that
+> directory unchanged. This repository keeps FromScratch 2.0.0 and the 1.x releases.
+
 FromScratch is a small scratchpad for quick notes and to-dos. It saves as you type and keeps your
 note in a plain-text file. Use indentation to organise longer notes, fold sections and turn lines
 into checkboxes.
